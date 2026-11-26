@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -59,12 +60,19 @@ func serve() error {
 	}
 
 	logger := logging.NewLogger(specs.LogLevel)
-	logger.Debugf("env vars: port=%d, grpc_port=%d, log_level=%s, debug=%v, tracing_enabled=%v, kafka_enabled=%v, authentication_enabled=%v",
-		specs.Port, specs.GRPCPort, specs.LogLevel, specs.Debug, specs.TracingEnabled, specs.KafkaEnabled, specs.AuthenticationEnabled)
+	logger.Debugf("env vars: port=%d, grpc_port=%d, log_level=%s, debug=%v, tracing_enabled=%v, permissions_publishing_mode=%s, authentication_enabled=%v",
+		specs.Port, specs.GRPCPort, specs.LogLevel, specs.Debug, specs.TracingEnabled, specs.PermissionsPublishingMode, specs.AuthenticationEnabled)
 	defer logger.Sync()
 
 	monitor := prometheus.NewMonitor("tenant-service", logger)
 	tracer := tracing.NewTracer(tracing.NewConfig(specs.TracingEnabled, specs.OtelGRPCEndpoint, specs.OtelHTTPEndpoint, logger))
+	defer func() {
+		flushCtx, cancelFlush := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancelFlush()
+		if err := tracer.Shutdown(flushCtx); err != nil {
+			logger.Errorf("failed to export the last spans: %v", err)
+		}
+	}()
 
 	dbConfig := db.Config{
 		DSN:             specs.DSN,
@@ -81,30 +89,15 @@ func serve() error {
 	defer dbClient.Close()
 	s := storage.NewStorage(dbClient, tracer, monitor, logger)
 
-	var publisher permissions.Publisher
-	if specs.KafkaEnabled {
-		var err error
-		publisher, err = permissions.NewKafkaPublisher(
-			specs.KafkaBrokers,
-			specs.KafkaPermissionsTopic,
-			specs.KafkaClientID,
-			logger,
-			monitor,
-		)
-		if err != nil {
-			return fmt.Errorf("invalid kafka configuration: %w", err)
-		}
-		logger.Info("Kafka permissions publisher is enabled")
-	} else {
-		publisher = permissions.NewNoopPublisher()
-		logger.Info("Using noop permissions publisher")
+	publisher, err := permissions.NewPublisher(specs.PermissionsConfig(), logger, monitor)
+	if err != nil {
+		return err
 	}
 	defer func() {
 		if err := publisher.Close(); err != nil {
 			logger.Warnw("failed to close permissions publisher", "error", err)
 		}
 	}()
-
 
 	var jwtVerifier authentication.TokenVerifierInterface
 	if specs.AuthenticationEnabled {
@@ -206,10 +199,12 @@ func serve() error {
 	v0.RegisterTenantSSOPolicyServiceServer(grpcServer, ssoPolicyHandler)
 	grpc_prometheus.Register(grpcServer)
 
+	serveErrCh := make(chan error, 2)
+
 	go func() {
 		logger.Infof("Starting gRPC server on port %v", specs.GRPCPort)
-		if err := grpcServer.Serve(lis); err != nil {
-			logger.Fatalf("failed to serve gRPC: %v", err)
+		if err := grpcServer.Serve(lis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
+			serveErrCh <- fmt.Errorf("gRPC server error: %w", err)
 		}
 	}()
 
@@ -234,34 +229,60 @@ func serve() error {
 		Handler:      router,
 	}
 
-	var serverError error
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(c)
 
 	go func() {
 		logger.Security().SystemStartup()
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			serverError = fmt.Errorf("server error: %w", err)
-			c <- os.Interrupt
+			serveErrCh <- fmt.Errorf("server error: %w", err)
 		}
 	}()
 
-	<-c
+	var serverError error
+	select {
+	case <-c:
+	case err := <-serveErrCh:
+		serverError = err
+	}
 
 	// Create a deadline to wait for.
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
 	logger.Security().SystemShutdown()
-	if err := srv.Shutdown(ctx); err != nil {
-		serverError = fmt.Errorf("server shutdown error: %w", err)
-	}
 
-	// The drain may have spent ctx: the last spans get their own bound.
-	flushCtx, cancelFlush := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancelFlush()
-	if err := tracer.Shutdown(flushCtx); err != nil {
-		logger.Errorf("failed to export the last spans: %v", err)
+	var shutdownErr error
+	var shutdownWg sync.WaitGroup
+	shutdownWg.Add(2)
+
+	go func() {
+		defer shutdownWg.Done()
+		if err := srv.Shutdown(ctx); err != nil {
+			shutdownErr = fmt.Errorf("server shutdown error: %w", err)
+		}
+	}()
+
+	go func() {
+		defer shutdownWg.Done()
+		grpcStopped := make(chan struct{})
+		go func() {
+			grpcServer.GracefulStop()
+			close(grpcStopped)
+		}()
+		select {
+		case <-grpcStopped:
+		case <-ctx.Done():
+			logger.Warn("gRPC server graceful stop timed out, forcing stop")
+			grpcServer.Stop()
+			<-grpcStopped
+		}
+	}()
+
+	shutdownWg.Wait()
+	if serverError == nil {
+		serverError = shutdownErr
 	}
 
 	return serverError
@@ -289,4 +310,3 @@ func main() {
 		os.Exit(1)
 	}
 }
-
