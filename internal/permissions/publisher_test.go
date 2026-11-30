@@ -95,12 +95,12 @@ func TestKafkaPublisher_Publish_Envelope(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	publisher.Publish(ctx, "tenant-123", op)
+	publisher.Publish(ctx, "TENANT-123", op)
 
 	msgs := mockWriter.getMessages()
 	require.Len(t, msgs, 1)
 
-	// Verify message keying by tenant ID
+	// Verify message keying by tenant ID, in lower case
 	assert.Equal(t, []byte("tenant-123"), msgs[0].Key)
 
 	// Verify protobuf deserialization
@@ -294,7 +294,7 @@ func TestTenantPermissionOp(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := TenantPermissionOp(tt.op, "user-123", tt.relation, "tenant-abc")
+			got := TenantPermissionOp(tt.op, "USER-123", tt.relation, "TENANT-abc")
 			require.NotNil(t, got)
 			assert.Equal(t, tt.op, got.Op)
 			assert.Equal(t, "user:user-123", got.Subject)

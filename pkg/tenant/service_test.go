@@ -918,6 +918,31 @@ func TestService_JoinTenant(t *testing.T) {
 	}
 }
 
+func TestService_JoinTenant_AdminAction(t *testing.T) {
+	const email = "hank@hooli.example"
+	ctrl := gomock.NewController(t)
+	s, st, k, p, m := newTestService(ctrl)
+	m.EXPECT().IncrementCounter(gomock.Any()).Return(nil).AnyTimes()
+
+	k.EXPECT().GetIdentity(gomock.Any(), tIdentity).Return(identity(tIdentity, email), nil)
+	st.EXPECT().GetTenantByID(gomock.Any(), tTenant).Return(orgTenant(), nil)
+	st.EXPECT().GetMemberByTenantAndUserID(gomock.Any(), tTenant, tIdentity).Return(nil, storage.ErrNotFound)
+	st.EXPECT().HasInvitationByTenantAndEmail(gomock.Any(), tTenant, email).Return(true, nil)
+	st.EXPECT().GetTenantSSOPolicy(gomock.Any(), tTenant).Return(policy(types.EnforcementOff, false, false), nil)
+	st.EXPECT().AddMember(gomock.Any(), tTenant, tIdentity).Return("m", nil)
+	st.EXPECT().DeleteInvitation(gomock.Any(), tTenant, email).Return(nil)
+	p.EXPECT().Publish(gomock.Any(), tTenant, gomock.Any()).Times(1)
+
+	// The call has no token: the account itself is the actor.
+	security := strictSecurityLogger(ctrl, s)
+	s.logger.(*MockLoggerInterface).EXPECT().Infow(gomock.Any(), gomock.Any()).AnyTimes()
+	security.EXPECT().AdminAction(tIdentity, "join_tenant", "tenant.Service.JoinTenant", tTenant+":"+email)
+
+	if err := s.JoinTenant(context.Background(), tTenant, tIdentity); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
 func TestService_ListTenantUsers(t *testing.T) {
 	tenantID := "tenant-123"
 	identityID1 := "identity-1"

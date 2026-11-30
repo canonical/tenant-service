@@ -247,11 +247,7 @@ func (s *Service) CreatePersonalTenant(ctx context.Context, identityID, email st
 	ctx, span := s.tracer.Start(ctx, "tenant.Service.CreatePersonalTenant")
 	defer span.End()
 
-	actor, _ := authentication.GetUserID(ctx)
-	s.logger.Debugw("creating personal tenant",
-		"identity_id", identityID,
-		"actor", actor,
-	)
+	s.logger.Debugw("creating personal tenant", "identity_id", identityID)
 
 	if email == "" {
 		// Kratos before the first statement, as in InviteMember.
@@ -318,7 +314,7 @@ func (s *Service) CreatePersonalTenant(ctx context.Context, identityID, email st
 	))
 
 	s.logger.Infow("personal tenant created", "tenant_id", tenant.ID, "identity_id", identityID)
-	s.logger.Security().AdminAction(actor, "create_personal_tenant", "tenant.Service.CreatePersonalTenant", tenant.ID)
+	s.logger.Security().AdminAction(identityID, "create_personal_tenant", "tenant.Service.CreatePersonalTenant", tenant.ID)
 	s.incrementCounter("personal_tenant_created")
 	return tenant, true, nil
 }
@@ -469,11 +465,9 @@ func (s *Service) JoinTenant(ctx context.Context, tenantID, identityID string) e
 	ctx, span := s.tracer.Start(ctx, "tenant.Service.JoinTenant")
 	defer span.End()
 
-	actor, _ := authentication.GetUserID(ctx)
 	s.logger.Debugw("joining tenant",
 		"tenant_id", tenantID,
 		"identity_id", identityID,
-		"actor", actor,
 	)
 
 	// 1. Read the Identity, before the first statement as in InviteMember
@@ -538,7 +532,7 @@ func (s *Service) JoinTenant(ctx context.Context, tenantID, identityID string) e
 		"email", email,
 		"admitted_by", admittedBy,
 	)
-	s.logger.Security().AdminAction(actor, "join_tenant", "tenant.Service.JoinTenant", tenantID+":"+email)
+	s.logger.Security().AdminAction(identityID, "join_tenant", "tenant.Service.JoinTenant", tenantID+":"+email)
 	s.incrementCounter("tenant_joined")
 	return nil
 }

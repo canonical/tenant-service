@@ -726,6 +726,31 @@ func holdTenant(t *testing.T, client *db.DBClient, s *Storage, tenantID string) 
 	}
 }
 
+// A sign-in joins a tenant while a policy write holds its row.
+func TestIntegration_JoinDuringPolicyWrite(t *testing.T) {
+	if testing.Short() {
+		t.Skip("Skipping integration test in short mode")
+	}
+
+	s, client := newIntegrationStorage(t)
+	org := newTenant(t, s, "Hooli", true)
+	release := holdTenant(t, client, s, org.ID)
+	defer release()
+
+	err := client.WithTx(context.Background(), func(ctx context.Context) error {
+		if err := setLocal(ctx, client, "lock_timeout", "300ms"); err != nil {
+			return err
+		}
+		if _, err := s.AddMember(ctx, org.ID, newID(t)); err != nil {
+			return err
+		}
+		return s.AddInvitation(ctx, org.ID, "hank@hooli.example", time.Hour)
+	})
+	if err != nil {
+		t.Fatalf("want no wait for the policy write, got %v", err)
+	}
+}
+
 // A write that finds its row locked by another transaction gives up after
 // the lock timeout instead of waiting for that transaction to end, and the
 // error is recognised through the storage's own wrapping.
