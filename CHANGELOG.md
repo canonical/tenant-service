@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.5.0](https://github.com/canonical/tenant-service/compare/v0.4.0...v0.5.0) (2026-12-02)
+
+
+### Features
+
+* add tenant SSO policy, sign-in context and pending invitations ([3a08084](https://github.com/canonical/tenant-service/commit/3a080844c8f3c9458afeeefabcf027e23299444d))
+* add tenant SSO policy, sign-in context and pending invitations ([#140](https://github.com/canonical/tenant-service/issues/140)) ([234f33c](https://github.com/canonical/tenant-service/commit/234f33cfa012f787311c8d47093acab9cd3f8a73))
+* create self-registered tenants enabled ([0a548cb](https://github.com/canonical/tenant-service/commit/0a548cb3777fc8c431d45987e780aea51ee36da1)), closes [#199](https://github.com/canonical/tenant-service/issues/199)
+* create self-registered tenants enabled ([#206](https://github.com/canonical/tenant-service/issues/206)) ([250e5d9](https://github.com/canonical/tenant-service/commit/250e5d9c1d2aa4a57336d22aff5ac0f90f26abda)), closes [#199](https://github.com/canonical/tenant-service/issues/199)
+
+
+### Bug Fixes
+
+* **authentication:** bound each request to the token issuer to 10 s ([542313a](https://github.com/canonical/tenant-service/commit/542313afc2b02a5e48ee821beba0b0e9d0b560e1))
+* **authentication:** read the bearer scheme in any case, send WWW-Authenticate ([23dc18e](https://github.com/canonical/tenant-service/commit/23dc18e5cad517e0c17fa75cb08393d6e5e8bfbf))
+* bearer scheme in any case, query values redacted in logs, tracer flush and TLS settings ([#214](https://github.com/canonical/tenant-service/issues/214)) ([a0acb7c](https://github.com/canonical/tenant-service/commit/a0acb7c1738e1e8b240f35408ea69113dd21a8e9))
+* **ci:** add manual promote-image workflow for candidate recovery ([f076575](https://github.com/canonical/tenant-service/commit/f076575bcb89d5d0fbc5df08eac6dfd5435960d2))
+* **ci:** resolve repo explicitly in promote-image release graduation ([e099abe](https://github.com/canonical/tenant-service/commit/e099abe9d940b4df816fb4d3da2c560c1476e110))
+* **deps:** update go deps ([6920726](https://github.com/canonical/tenant-service/commit/69207261301f3ab2497278689a2f0c2053a21ee4))
+* **deps:** update go deps ([1f059f4](https://github.com/canonical/tenant-service/commit/1f059f490c85343140e281a025f895db23c7ca23))
+* **deps:** update go deps ([7e8f652](https://github.com/canonical/tenant-service/commit/7e8f6524194cd117812a9e47d53c3d58613cff08))
+* **deps:** update go deps (minor) ([#190](https://github.com/canonical/tenant-service/issues/190)) ([5810ff0](https://github.com/canonical/tenant-service/commit/5810ff0cd808143cc3a5b7c8c97a9a548184fd40))
+* **deps:** update go deps (patch) ([#203](https://github.com/canonical/tenant-service/issues/203)) ([6605566](https://github.com/canonical/tenant-service/commit/6605566f3a8e3651c08429431412685b083b42ae))
+* **deps:** update go deps (patch) ([#219](https://github.com/canonical/tenant-service/issues/219)) ([7bda9c5](https://github.com/canonical/tenant-service/commit/7bda9c555545765731a872a76455ad67350bc1b3))
+* **deps:** update module buf.build/go/protovalidate to v1.4.1 ([9ccdad3](https://github.com/canonical/tenant-service/commit/9ccdad3dfd7ae547919522b511c465ea13ee9a3b))
+* **deps:** update module buf.build/go/protovalidate to v1.4.1 ([#198](https://github.com/canonical/tenant-service/issues/198)) ([fd6d122](https://github.com/canonical/tenant-service/commit/fd6d122e232aef75ea4b4e4d3ec48f6bd00416b3))
+* **deps:** update module github.com/ory/client-go to v1.22.101 ([00b0c52](https://github.com/canonical/tenant-service/commit/00b0c52a30f0f3f4c0d10000a9935c9562422b62))
+* **deps:** update module github.com/ory/client-go to v1.22.101 ([#222](https://github.com/canonical/tenant-service/issues/222)) ([db11369](https://github.com/canonical/tenant-service/commit/db113691db474fc9bc2ec0869cfa6cf88134d75a))
+* **deps:** update module github.com/ory/client-go to v1.22.94 ([bd0e6c2](https://github.com/canonical/tenant-service/commit/bd0e6c2aa00fc06274dd66afefe2b8a46c549d62))
+* **deps:** update module github.com/ory/client-go to v1.22.94 ([#193](https://github.com/canonical/tenant-service/issues/193)) ([dabe898](https://github.com/canonical/tenant-service/commit/dabe898351a3308b22756db9d0a96cf23ac5213f))
+* **deps:** update module github.com/ory/client-go to v1.22.95 ([3683ec5](https://github.com/canonical/tenant-service/commit/3683ec5068a2226693ff7a1316f5462c03d613d6))
+* **deps:** update module github.com/ory/client-go to v1.22.95 ([#194](https://github.com/canonical/tenant-service/issues/194)) ([2641237](https://github.com/canonical/tenant-service/commit/2641237b401d4824d50c8189f666d91760e1b330))
+* **deps:** update module github.com/ory/client-go to v1.22.98 ([2b387a5](https://github.com/canonical/tenant-service/commit/2b387a5afd45ef086f1a1d8a9ff9109fdf153bc5))
+* **deps:** update module github.com/ory/client-go to v1.22.98 ([#212](https://github.com/canonical/tenant-service/issues/212)) ([1b2067c](https://github.com/canonical/tenant-service/commit/1b2067ca9f8d6117778dc7afdf869ad2f08c9df1))
+* **deps:** update module github.com/pressly/goose/v3 to v3.30.1 ([b670ed2](https://github.com/canonical/tenant-service/commit/b670ed2daf33cd31ec1e0cddcf71a1d0866eb969))
+* **deps:** update module github.com/pressly/goose/v3 to v3.30.1 ([#187](https://github.com/canonical/tenant-service/issues/187)) ([4cdf345](https://github.com/canonical/tenant-service/commit/4cdf34595ac1c2abe2d0c0de4343d3a923b23cc3))
+* **logging:** accept warn and warning, log the path without the query ([26d96ff](https://github.com/canonical/tenant-service/commit/26d96ff388022083bed1d674ee1bdb4766ec8164))
+* **logging:** keep the request URI with its query values redacted ([d81a4f9](https://github.com/canonical/tenant-service/commit/d81a4f9e064441a2378c3da619b4ca399f3e951a))
+* **logging:** split an IPv6 host in the request context too ([047c41a](https://github.com/canonical/tenant-service/commit/047c41abc5c20800ccf32c5e56baedc0c45f4996))
+* **logging:** split an IPv6 host, skip a context value that is not a string ([d5500a2](https://github.com/canonical/tenant-service/commit/d5500a2f90f16ad12c30bb7ef153aaf46a30c324))
+* **tenant:** lower-case ids in permission events, the account as audit actor ([2082164](https://github.com/canonical/tenant-service/commit/2082164766de84c4a3d3f6245873c9c4bdca8a26))
+* **tracing:** flush on shutdown, honour the exporter's TLS settings, name spans after the route ([48f6782](https://github.com/canonical/tenant-service/commit/48f67822c757193fc4b63b3eb859768211aab99b))
+
 ## [0.4.0](https://github.com/canonical/tenant-service/compare/v0.3.1...v0.4.0) (2026-11-11)
 
 
