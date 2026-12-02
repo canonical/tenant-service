@@ -26,7 +26,7 @@ The system SHALL create the personal tenant of an account with `CreatePersonalTe
 2. Read the account from Kratos, and answer `NOT_FOUND` if Kratos does not know it.
 3. Return the personal tenant of the account if it has one, and write nothing.
 4. Refuse with `FAILED_PRECONDITION` and reason `HAS_TENANT` in 2 cases. In the first case, the address of the account has an unexpired invitation to an enabled tenant that still admits it. In the second case, the account is a member of an enabled tenant.
-5. Otherwise create the tenant, enabled, named `<address>'s Org` and marked with the id of the account. Make the account its member. Then publish the permission event of the owner, which is a `WRITE` of `can_delete` on the tenant for the account, keyed by the tenant id. Log the admin action `create_personal_tenant`.
+5. Otherwise create the tenant, enabled, named `<address>'s Org` and marked with the id of the account. Make the account its member. Then publish the permission event of the owner, which is a `WRITE` of `can_delete` on the tenant for the account, keyed by the tenant id. Log the admin action `create_personal_tenant` with the account as the actor.
 
 An account has at most one personal tenant, also when 2 calls run at the same time. One call creates the tenant. The other call returns the same tenant and publishes nothing. `CreateTenant` creates no personal tenant. It requires a name, takes no account and publishes no permission event.
 
@@ -91,7 +91,7 @@ The system SHALL refuse these calls for a personal tenant with `FAILED_PRECONDIT
 - `ProvisionUser`
 - `RemoveTenantUser`, because the removal locks its owner out of the tenant for good
 - `GetTenantSSOPolicy`
-- `PutTenantSSOPolicy`
+- `SetTenantSSOPolicy`
 - `SetTenantSSODomains`
 - `RemoveTenantSSOBinding`
 

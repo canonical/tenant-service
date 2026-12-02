@@ -243,7 +243,7 @@ func (p *KafkaPublisher) buildMessage(
 	}
 
 	return kafka.Message{
-		Key:   []byte(tenantID),
+		Key:   []byte(strings.ToLower(tenantID)),
 		Value: data,
 	}, nil
 }
@@ -273,13 +273,15 @@ const MaxOperationsPerEnvelope = 100
 // granted by the tenant service or through the authorization service API.
 var tenantRelations = []string{RelationCanView, RelationCanEdit, RelationCanDelete}
 
-// TenantPermissionOp builds a permission operation for a user on a tenant.
+// TenantPermissionOp builds a permission operation for a user on a tenant. A
+// request may spell an id in upper case, while the consumers compare ids as
+// text: they are in lower case, as in the database.
 func TenantPermissionOp(op v1.PermissionOp, identityID, relation, tenantID string) *v1.PermissionOperation {
 	return &v1.PermissionOperation{
 		Op:       op,
-		Subject:  "user:" + identityID,
+		Subject:  "user:" + strings.ToLower(identityID),
 		Relation: relation,
-		Object:   "tenant:" + tenantID,
+		Object:   "tenant:" + strings.ToLower(tenantID),
 	}
 }
 

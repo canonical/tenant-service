@@ -128,7 +128,7 @@ The system SHALL do these steps in this order:
 3. Answer `NOT_FOUND` for an unknown tenant.
 4. Succeed without a write when the account is a member already.
 5. Answer `FAILED_PRECONDITION` with reason `NOT_ADMITTED` when neither a pending invitation nor auto-join admits the address.
-6. Otherwise create the membership and delete the invitation of the address to the tenant. Then publish `can_view` for the account, and log the admin action `join_tenant` with the resource `<tenant id>:<address>`.
+6. Otherwise create the membership and delete the invitation of the address to the tenant. Then publish `can_view` for the account, and log the admin action `join_tenant` with the account as the actor and the resource `<tenant id>:<address>`.
 
 The membership and the deletion of the invitation are one transaction. The call takes no lock on the tenant, so it decides on the policy as it read it. No other RPC and no webhook turns an invitation into a membership. `ProvisionUser` makes an address a member directly and deletes its invitation.
 
