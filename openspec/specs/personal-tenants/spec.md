@@ -20,15 +20,7 @@ Key decisions:
 
 ## Requirements
 ### Requirement: Creating a personal tenant
-The system SHALL create the personal tenant of an account with `CreatePersonalTenant`. `CreatePersonalTenant` is an RPC of `TenantSignInService`. The system SHALL serve it over gRPC only, with no HTTP route. The login UI calls it with the `identity_id` of an account that signs in and has no tenant. The system SHALL do these steps in this order:
-
-1. Refuse an `identity_id` that is not a UUID with `INVALID_ARGUMENT`.
-2. Read the account from Kratos, and answer `NOT_FOUND` if Kratos does not know it.
-3. Return the personal tenant of the account if it has one, and write nothing.
-4. Refuse with `FAILED_PRECONDITION` and reason `HAS_TENANT` in 2 cases. In the first case, the address of the account has an unexpired invitation to an enabled tenant that still admits it. In the second case, the account is a member of an enabled tenant.
-5. Otherwise create the tenant, enabled, named `<address>'s Org` and marked with the id of the account. Make the account its member. Then publish the permission event of the owner, which is a `WRITE` of `can_delete` on the tenant for the account, keyed by the tenant id. Log the admin action `create_personal_tenant` with the account as the actor.
-
-An account has at most one personal tenant, also when 2 calls run at the same time. One call creates the tenant. The other call returns the same tenant and publishes nothing. `CreateTenant` creates no personal tenant. It requires a name, takes no account and publishes no permission event.
+The system SHALL serve `CreatePersonalTenant` over gRPC only (`TenantSignInService`). It SHALL validate `identity_id` as a UUID, check Kratos (`NOT_FOUND` if missing), return any existing personal tenant without writing, refuse with `FAILED_PRECONDITION` (`HAS_TENANT`) if already in or invited to an enabled tenant, and otherwise create an enabled `<address>'s Org` tenant, add the member, publish `can_delete`, and log `create_personal_tenant`.
 
 #### Scenario: An account with no tenant
 - **WHEN** the call names an account with no tenant and no pending invitation
@@ -60,15 +52,7 @@ An account has at most one personal tenant, also when 2 calls run at the same ti
 - **AND** the system published `can_delete` once
 
 ### Requirement: Registration creates the personal tenant through the same call
-The system SHALL handle the registration webhook (`POST /api/v0/webhooks/registration`, called by Kratos after a self-registration). It SHALL make the personal-tenant call above, from its third step on, for the account id and the address of the request. It SHALL NOT ask Kratos for the account, because the webhook does not depend on the admin API of Kratos.
-
-The webhook SHALL answer 200 in these cases:
-
-- The system created the tenant.
-- The tenant existed already.
-- The call answered `HAS_TENANT`. In this case the account gets no tenant and no membership.
-
-When the webhook created a tenant, the system also logs the admin action `self_registration` with the account as the actor. A request without an account id or an address answers 500. Any other failure also answers 500.
+The system SHALL handle `POST /api/v0/webhooks/registration` using the personal-tenant logic from step 3 onward with the request's account ID and email without calling Kratos. It SHALL return 200 when the tenant is created (logging `self_registration`), already existed, or is refused with `HAS_TENANT`, and 500 when the account ID or email is missing or another error occurs.
 
 #### Scenario: A user registers
 - **WHEN** Kratos calls the webhook for a new account with no pending invitation
@@ -85,17 +69,7 @@ When the webhook created a tenant, the system also logs the admin action `self_r
 - **AND** the invitation stays pending
 
 ### Requirement: A personal tenant takes no other member and no SSO policy
-The system SHALL refuse these calls for a personal tenant with `FAILED_PRECONDITION` and reason `PERSONAL_TENANT`:
-
-- `InviteMember`
-- `ProvisionUser`
-- `RemoveTenantUser`, because the removal locks its owner out of the tenant for good
-- `GetTenantSSOPolicy`
-- `SetTenantSSOPolicy`
-- `SetTenantSSODomains`
-- `RemoveTenantSSOBinding`
-
-A personal tenant admits nobody. `JoinTenant` answers `NOT_ADMITTED`. `GetSignInContext` answers `OFF`, gives no connection ids, and sets both admission flags to false. `UpdateTenant`, `DeleteTenant` and the MFA policy RPCs make no exception for a personal tenant.
+The system SHALL refuse `InviteMember`, `ProvisionUser`, `RemoveTenantUser`, `GetTenantSSOPolicy`, `SetTenantSSOPolicy`, `SetTenantSSODomains` and `RemoveTenantSSOBinding` on a personal tenant with `FAILED_PRECONDITION` (`PERSONAL_TENANT`). A personal tenant admits nobody (`JoinTenant` answers `NOT_ADMITTED`; `GetSignInContext` answers `OFF` with no connections and both admission flags false). `UpdateTenant`, `DeleteTenant` and MFA policy RPCs apply normally.
 
 #### Scenario: Inviting to a personal tenant
 - **WHEN** `InviteMember` names a personal tenant

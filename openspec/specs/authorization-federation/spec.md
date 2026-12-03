@@ -23,12 +23,7 @@ The system SHALL asynchronously publish a `PermissionUpdateEnvelope` event keyed
 - **THEN** the system saves the tenant to storage and publishes no permission events
 
 ### Requirement: Permission Event Publishing on Member Provisioning and Invites
-The system SHALL asynchronously publish a `PermissionUpdateEnvelope` event keyed by tenant ID containing a `WRITE` operation with relation `can_view` on the tenant resource when it creates a membership. This happens in these cases:
-- A user is provisioned into a tenant.
-- An invitation creates the account of a new address together with its membership.
-- A user joins a tenant when the user signs in to it (`JoinTenant`).
-
-An invitation that creates no membership SHALL publish nothing. A pending invitation publishes when the user accepts it. An invitation of a member publishes nothing.
+The system SHALL asynchronously publish a `PermissionUpdateEnvelope` event keyed by tenant ID containing a `WRITE` operation with relation `can_view` on the tenant resource whenever it creates a membership (via provisioning, direct invitation, or accepting a pending invitation). Invitations that create no membership SHALL publish nothing.
 
 #### Scenario: Provisioning user into tenant publishes view permission
 - **WHEN** a caller provisions a user into a tenant

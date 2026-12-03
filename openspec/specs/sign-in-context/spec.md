@@ -26,14 +26,7 @@ Key decisions:
 
 ## Requirements
 ### Requirement: GetSignInContext answers what a sign-in to one tenant needs
-The system SHALL answer `GetSignInContext`, called by the login UI and by the SSO service with a `tenant_id` and an `email` or an `identity_id`. The answer SHALL have the fields below. When the call has an `identity_id`, the system uses the address of that account and ignores `email`.
-
-- `account_exists`: the call has an `identity_id`, or the address has an account.
-- `member`: the account is a member of the tenant and the tenant is enabled.
-- `enforcement`: the effective enforcement of the tenant.
-- `connection_ids`: the connections of the tenant's active bindings. The list has them when the tenant lists no domains or lists the domain of the address. Otherwise the list is empty.
-- `invitation_admits` and `auto_join_admits`: for an address that is not a member, these show if a pending invitation or auto-join admits it. The rules are in "What admits an address to a tenant" in `tenant-invitations`. Both are false for a member.
-- `mfa_requirement`: the MFA requirement of the tenant.
+The system SHALL answer `GetSignInContext` for a `tenant_id` and either `email` or `identity_id` (using the account's email when `identity_id` is given). It SHALL return `account_exists`, `member` (member of an enabled tenant), effective `enforcement`, matching active `connection_ids` (empty if the tenant lists domains and the email domain is not among them), `invitation_admits` and `auto_join_admits` (both false for members), and `mfa_requirement`.
 
 #### Scenario: A member of a tenant that offers company sign-in
 - **WHEN** the address belongs to an account that is a member of an enabled tenant
