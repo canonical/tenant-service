@@ -305,7 +305,7 @@ func (s *Service) CreatePersonalTenant(ctx context.Context, identityID, email st
 		return nil, false, fmt.Errorf("failed to add member: %w", err)
 	}
 
-	// Grant the account full control of its tenant asynchronously via Kafka.
+	// Grant the account full control of its tenant asynchronously via the permissions publisher.
 	s.publisher.Publish(ctx, tenant.ID, permissions.TenantPermissionOp(
 		v1.PermissionOp_PERMISSION_OP_WRITE,
 		identityID,
@@ -557,7 +557,7 @@ func (s *Service) addMember(ctx context.Context, span trace.Span, tenantID, iden
 		return fmt.Errorf("failed to delete invitation: %w", err)
 	}
 
-	// Grant view access asynchronously via Kafka. Elevated permissions are
+	// Grant view access asynchronously via the permissions publisher. Elevated permissions are
 	// managed through the authorization service API.
 	s.publisher.Publish(ctx, tenantID, permissions.TenantPermissionOp(
 		v1.PermissionOp_PERMISSION_OP_WRITE,
