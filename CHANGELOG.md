@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0](https://github.com/canonical/tenant-service/compare/v0.5.0...v0.6.0) (2026-12-03)
+
+
+### Features
+
+* **permissions:** support standalone mode via Authorization Service gRPC ingestion endpoint ([d7c721f](https://github.com/canonical/tenant-service/commit/d7c721fff64c7151da1ae910d7da83a9cbb201cb))
+* **permissions:** support standalone mode via Authorization Service gRPC ingestion endpoint ([#208](https://github.com/canonical/tenant-service/issues/208)) ([15412ea](https://github.com/canonical/tenant-service/commit/15412ea0106e3615d49c524e1c0093d64f8f02ec))
+
+
+### Bug Fixes
+
+* **deps:** update go deps ([f4928e6](https://github.com/canonical/tenant-service/commit/f4928e6748517ca2a400c5922e6ca003a376fec7))
+* **deps:** update go deps (minor) ([#196](https://github.com/canonical/tenant-service/issues/196)) ([ad6c3d7](https://github.com/canonical/tenant-service/commit/ad6c3d725e6c25e880a17c93c5514327973bdeca))
+
 ## [0.5.0](https://github.com/canonical/tenant-service/compare/v0.4.0...v0.5.0) (2026-12-02)
 
 
