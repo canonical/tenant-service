@@ -36,7 +36,7 @@ Streaming RPCs are explicitly excluded from automatic transaction wrapping. Beca
 - **AND** no BEGIN/COMMIT overhead is incurred
 
 ### Requirement: Read-only methods are identified via HTTP annotations
-The system SHALL identify read-only gRPC methods by inspecting the `google.api.http` annotation on the proto method descriptor. Methods with a `get:` HTTP rule SHALL be classified as read-only. A method with no HTTP annotation SHALL be classified as mutating, unless the server names it as read-only. The server SHALL name `ListSignInTenants`, `GetSignInContext` and `GetTenantSSOPolicy` as read-only. These 3 methods only read and are gRPC only. The first 2 methods wait for Kratos before their reads or between their reads. The interceptor SHALL apply to every gRPC service that the server registers: `TenantService`, `TenantSignInService` and `TenantSSOPolicyService`.
+The system SHALL classify gRPC methods with a `google.api.http` `get:` annotation, plus `ListSignInTenants`, `GetSignInContext` and `GetTenantSSOPolicy`, as read-only, and all other methods as mutating. The interceptor SHALL apply to `TenantService`, `TenantSignInService` and `TenantSSOPolicyService`.
 
 #### Scenario: Proto methods with GET annotation are read-only
 - **WHEN** the server starts and builds the read-only method set

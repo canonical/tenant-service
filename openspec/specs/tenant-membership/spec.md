@@ -19,15 +19,7 @@ Key decisions:
 
 ## Requirements
 ### Requirement: ProvisionUser makes an address a member at once
-The system SHALL handle `ProvisionUser` (`POST /api/v0/tenants/{tenant_id}/users`, called by platform admins through the gateway). First, it SHALL validate the request. `tenant_id` must be a UUID and `email` must be an address. Otherwise the system SHALL answer `INVALID_ARGUMENT`. Then it SHALL ask Kratos for the account of the address. Then the system SHALL do these steps in this order:
-
-1. Answer `NOT_FOUND` for an unknown tenant.
-2. Refuse a personal tenant with `FAILED_PRECONDITION` and reason `PERSONAL_TENANT`.
-3. Answer `ALREADY_EXISTS` when the account is a member already. This includes the case where a concurrent call made it a member first.
-4. Create the account in Kratos if the address has none.
-5. Create the membership, and delete the invitation of the address to the tenant if it has one. Then publish `can_view` for the account, and log the admin action `provision_user` with the resource `<tenant id>:<address>`.
-
-The system creates no account for a tenant that does not exist or is a personal tenant.
+The system SHALL handle `ProvisionUser` (`POST /api/v0/tenants/{tenant_id}/users`) by validating UUID/email (`INVALID_ARGUMENT`), looking up the account in Kratos, checking the tenant exists (`NOT_FOUND`) and is not personal (`PERSONAL_TENANT`), returning `ALREADY_EXISTS` if already a member, creating the Kratos account if needed, and adding the member, deleting any invitation, publishing `can_view`, and logging `provision_user`.
 
 #### Scenario: A new address
 - **WHEN** a platform admin provisions an address with no account into an existing tenant
@@ -47,15 +39,7 @@ The system creates no account for a tenant that does not exist or is a personal 
 - **THEN** the call fails with `NOT_FOUND` and the system creates no account
 
 ### Requirement: RemoveTenantUser ends a membership
-The system SHALL remove a member from a tenant with `RemoveTenantUser` (`DELETE /api/v0/tenants/{tenant_id}/users/{user_id}`, called by tenant admins through the gateway). The system SHALL do these steps in this order:
-
-1. Refuse a `tenant_id` or a `user_id` that is not a UUID with `INVALID_ARGUMENT`.
-2. Answer `NOT_FOUND` for an unknown tenant.
-3. Refuse a personal tenant with `FAILED_PRECONDITION` and reason `PERSONAL_TENANT`.
-4. Answer `NOT_FOUND` when the user is not a member.
-5. Otherwise delete the membership, and publish the deletion of `can_view`, `can_edit` and `can_delete` on the tenant for the user. Then log the admin action `remove_tenant_user` with the resource `<tenant id>:<user id>`.
-
-The removal does not ask Kratos. It changes only the membership.
+The system SHALL handle `RemoveTenantUser` (`DELETE /api/v0/tenants/{tenant_id}/users/{user_id}`) without calling Kratos by validating UUIDs (`INVALID_ARGUMENT`), checking the tenant exists (`NOT_FOUND`) and is not personal (`PERSONAL_TENANT`), verifying membership (`NOT_FOUND` if absent), and deleting the membership, publishing `DELETE` for `can_view`, `can_edit`, and `can_delete`, and logging `remove_tenant_user`.
 
 #### Scenario: A member is removed
 - **WHEN** a tenant admin removes a member of the tenant

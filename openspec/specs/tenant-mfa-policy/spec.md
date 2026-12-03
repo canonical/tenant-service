@@ -35,11 +35,7 @@ The system SHALL store an MFA requirement for every tenant (`tenants.mfa_require
 - **AND** this is true for every SSO policy of the tenant
 
 ### Requirement: Reading and writing the MFA policy
-The system SHALL serve `GetTenantMFAPolicy` (`GET /api/v0/tenants/{tenant_id}/mfa-policy`) and `SetTenantMFAPolicy` (`PUT /api/v0/tenants/{tenant_id}/mfa-policy`) to tenant admins and platform admins through the gateway. Both RPCs SHALL refuse a `tenant_id` that is not a UUID with `INVALID_ARGUMENT`. Both RPCs SHALL answer `NOT_FOUND` for an unknown tenant.
-
-`SetTenantMFAPolicy` SHALL refuse a `requirement` other than `NONE` and `REQUIRED` with `INVALID_ARGUMENT`. It SHALL replace the stored value (last write wins) and return the new policy. It SHALL log the admin action `put_tenant_mfa_policy`. The record SHALL name the caller as the actor, the tenant id as the resource, and the values `before` and `after`.
-
-The service writes an admin-action record at log level `info`. At the default `LOG_LEVEL`, `error`, the service writes no record. A write that waits for the row of the tenant longer than the lock timeout fails with `ABORTED`.
+The system SHALL serve `GetTenantMFAPolicy` and `SetTenantMFAPolicy` (`/api/v0/tenants/{tenant_id}/mfa-policy`), validating `tenant_id` (`INVALID_ARGUMENT`) and tenant existence (`NOT_FOUND`). `SetTenantMFAPolicy` SHALL accept only `NONE` or `REQUIRED` (`INVALID_ARGUMENT` otherwise), atomically replace the stored value (failing with `ABORTED` on lock timeout), return the new policy, and log `put_tenant_mfa_policy` at `info` level with `before`/`after` values.
 
 #### Scenario: MFA made required
 - **WHEN** a tenant admin puts `MFA_REQUIREMENT_REQUIRED` for a tenant that stores `none`

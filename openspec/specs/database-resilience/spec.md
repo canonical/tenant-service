@@ -36,16 +36,7 @@ The system SHALL open every connection of its pool with `lock_timeout` 2 s, `sta
 - **AND** if the command runs again after the lock is free, it applies the migration
 
 ### Requirement: Failures and refusals tell the caller what to do
-The system SHALL report the outcome of `InviteMember`, `UpdateTenant`, `ProvisionUser`, `RemoveTenantUser`, `LookupTenants`, the MFA policy RPCs and every RPC of `TenantSignInService` and `TenantSSOPolicyService` as follows:
-
-- A rule refuses the request: the system answers with the status code of the rule. If the rule has a reason, the reason is the prefix of the message (`<REASON>: <message>`). The system also attaches the reason as a `google.rpc.ErrorInfo` detail with the domain `tenant-service`. Over HTTP only the message carries the reason. The reasons are `PERSONAL_TENANT`, `HAS_TENANT`, `NOT_ADMITTED`, `DOMAIN_NOT_ALLOWED`, `REQUIRED_NEEDS_ACTIVE_BINDING` and `AUTO_JOIN_NEEDS_REQUIRED_AND_DOMAINS`.
-- The database did not grant a lock within the lock timeout: `ABORTED`.
-- The statement timeout cancelled a statement: `UNAVAILABLE`.
-- Any other failure: `INTERNAL` with a fixed message. The message names the operation and nothing else. A failed Kratos call and a Kratos call that timed out are also in this group. The system writes the error itself to the log.
-
-The other RPCs report failures as before. These RPCs are `ListMyTenants`, `ListTenants`, `ListUserTenants`, `ListTenantUsers`, `CreateTenant` and `DeleteTenant`.
-
-For every RPC that runs in a transaction, a commit that fails SHALL answer `INTERNAL` with the fixed message `transaction failed`. The system writes the error itself to the log.
+For `InviteMember`, `UpdateTenant`, `ProvisionUser`, `RemoveTenantUser`, `LookupTenants`, MFA policy, `TenantSignInService`, and `TenantSSOPolicyService` RPCs, the system SHALL map rule refusals to their status code with `<REASON>: ` prefix and `google.rpc.ErrorInfo` (`tenant-service` domain), lock timeouts to `ABORTED`, statement timeouts to `UNAVAILABLE`, and other/Kratos/commit failures to `INTERNAL` with a fixed message (logging the error). Other RPCs report failures as before.
 
 #### Scenario: A refusal with a reason
 - **WHEN** `JoinTenant` refuses an address that is not admitted
@@ -73,11 +64,7 @@ For every RPC that runs in a transaction, a commit that fails SHALL answer `INTE
 - **AND** the message contains no error text and no name of a table or host
 
 ### Requirement: Kratos is called with a deadline and outside the database
-The system SHALL limit every call to Kratos to 5 s. In `InviteMember`, `ProvisionUser`, `JoinTenant` and `CreatePersonalTenant`, the system SHALL ask Kratos for the account before the first statement of the request. So no transaction is open while the system waits.
-
-Sometimes the system must create an account, for an invitation or for the provisioning of a new address. Then the system SHALL create the account after the reads of the request and before its first write. It SHALL create the recovery link of an invitation at the same point. The transaction is then open and holds no row lock. Two Kratos calls stay under the idle-in-transaction limit.
-
-`ListSignInTenants`, `GetSignInContext`, `GetTenantSSOPolicy` and `LookupTenants` run without a transaction. The SSO policy writes, the MFA policy write, `RemoveTenantUser` and the registration webhook do not call Kratos.
+The system SHALL limit every Kratos call to 5 s. In `InviteMember`, `ProvisionUser`, `JoinTenant` and `CreatePersonalTenant`, the system SHALL look up the account in Kratos before the first statement, and create any new account or recovery link after reads and before the first write so no row lock is held while Kratos answers. `ListSignInTenants`, `GetSignInContext`, `GetTenantSSOPolicy` and `LookupTenants` run without a transaction.
 
 #### Scenario: Kratos does not answer during a join
 - **WHEN** `JoinTenant` is called and Kratos does not answer within 5 s

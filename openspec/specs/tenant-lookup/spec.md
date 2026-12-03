@@ -21,13 +21,7 @@ Key decisions:
 
 ## Requirements
 ### Requirement: The lookup returns the enabled tenants of an address or an account
-The system SHALL answer `LookupTenants` (`GET /api/v0/tenants/lookup`, unauthenticated over HTTP and gRPC) for exactly one of `email` and `identity_id`. The answer SHALL list the enabled tenants that the account is a member of. The answer SHALL list the personal tenant first and the other tenants by tenant id. The answer SHALL list memberships only. It does not list a tenant that invited the address or that auto-joins its domain. An address with no account has no memberships, which is not an error.
-
-The system SHALL refuse these calls with `INVALID_ARGUMENT`:
-
-- A call with both fields or with neither field.
-- A call with an `email` that is not an address.
-- A call with an `identity_id` that is not a UUID.
+The system SHALL answer `LookupTenants` (`GET /api/v0/tenants/lookup`, unauthenticated) for exactly one of `email` or `identity_id` (refusing both, neither, invalid email, or non-UUID `identity_id` with `INVALID_ARGUMENT`). It SHALL return only enabled member tenants (personal tenant first, then by tenant ID), excluding invitations and auto-join candidates. An address with no account returns an empty list.
 
 #### Scenario: Memberships of an address
 - **WHEN** the address belongs to an account with a personal tenant, 2 enabled tenants and a disabled tenant
@@ -43,15 +37,7 @@ The system SHALL refuse these calls with `INVALID_ARGUMENT`:
 - **THEN** the answer does not list that tenant
 
 ### Requirement: ListSignInTenants lists the tenants an address may sign in to
-The system SHALL answer `ListSignInTenants`, called by the login UI with an `email`. The answer SHALL list the tenants that the address can sign in to. Each entry SHALL have the flags `invited` and `auto_join_candidate`. The answer SHALL have these groups, in this order:
-
-1. The enabled tenants that the address's account is a member of. The personal tenant is first and the others are by tenant id. Both flags are false.
-2. The enabled tenants that have an unexpired invitation for the address that still admits it, by tenant id, with `invited`. A `required` tenant whose domains do not list the domain of the address does not admit it (see `tenant-invitations`).
-3. The enabled tenants whose auto-join admits the domain of the address, by tenant id, with `auto_join_candidate`. For this, the effective enforcement is `required`, auto-join is on, and the tenant lists the domain.
-
-A tenant that the account is a member of is never a candidate. A tenant that both invited the address and auto-joins its domain is in the answer once, with both flags. A candidate does not depend on an account for the address. So a candidate entry does not tell if the address has an account.
-
-The system SHALL refuse an `email` that is not an address with `INVALID_ARGUMENT`. The call only reads and runs without a transaction.
+The system SHALL answer `ListSignInTenants` for a valid `email` (`INVALID_ARGUMENT` otherwise), running read-only without a transaction. It SHALL list enabled member tenants first (personal first, then by ID, flags false), then enabled admitted-invitation tenants (`invited`), then enabled auto-join tenants (`auto_join_candidate`), deduplicating tenants that both invite and auto-join with both flags true and never listing member tenants as candidates.
 
 #### Scenario: Memberships, then invitations, then auto-join
 - **WHEN** the address is a member of tenant A and has an unexpired invitation to tenant B
