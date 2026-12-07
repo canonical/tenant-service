@@ -7,7 +7,7 @@ Every sign-in ends in a tenant. A user who registers alone, or who was removed f
 Key decisions:
 
 - One call creates a personal tenant: `CreatePersonalTenant`. The registration webhook is the same call from another caller. Only the source of the account's address differs. Kratos sends the address with the webhook. The RPC has only the id, so it reads the address from Kratos. Kratos at registration and the login UI at the sign-in of an account with no tenant can run at the same time. The outcome is the same, whichever runs first.
-- The call is an RPC of its own, and the system serves it over gRPC only. We turned down a field on `CreateTenant`. `CreateTenant` has an HTTP route for platform admins, takes a name and publishes no permission event. A service asks for a personal tenant, the tenant names itself, and the system publishes the permission event of its owner.
+- The call is an RPC of its own, and the system serves it over gRPC only. We turned down a field on `CreateTenant`. `CreateTenant` has an HTTP route, takes a name and makes its caller the tenant admin. A service asks for a personal tenant, the tenant names itself, and the system publishes the permission event of its owner.
 - The call refuses an account that already has a place to sign in. This is an enabled tenant, or a pending invitation to one. We turned down leaving this to the callers, because the webhook knows nothing that it can decide with. A personal tenant for every account removes the refusal. We did not choose it, but it stays possible.
 - The system creates a personal tenant enabled. We turned down keeping it disabled until an activation step. There is no such step. The lookup skips a disabled tenant and the sign-in refuses it, so its owner has nowhere to go.
 - A personal tenant stays personal. It takes no other member and has no SSO policy.
@@ -19,14 +19,15 @@ Key decisions:
 - An activation step for self-registered tenants.
 
 ## Requirements
+
 ### Requirement: Creating a personal tenant
-The system SHALL serve `CreatePersonalTenant` over gRPC only (`TenantSignInService`). It SHALL validate `identity_id` as a UUID, check Kratos (`NOT_FOUND` if missing), return any existing personal tenant without writing, refuse with `FAILED_PRECONDITION` (`HAS_TENANT`) if already in or invited to an enabled tenant, and otherwise create an enabled `<address>'s Org` tenant, add the member, publish `can_delete`, and log `create_personal_tenant`.
+The system SHALL serve `CreatePersonalTenant` over gRPC only (`TenantSignInService`). It SHALL validate `identity_id` as a UUID, check Kratos (`NOT_FOUND` if missing), return any existing personal tenant without writing, refuse with `FAILED_PRECONDITION` (`HAS_TENANT`) if already in or invited to an enabled tenant, and otherwise create an enabled `<address>'s Org` tenant, add the member, publish `can_delete` for the account and for `role:admin#assignee`, and log `create_personal_tenant`.
 
 #### Scenario: An account with no tenant
 - **WHEN** the call names an account with no tenant and no pending invitation
 - **THEN** the system creates an enabled tenant named `<address>'s Org`
 - **AND** the account is the only member of the tenant
-- **AND** the system publishes `can_delete` for the account
+- **AND** the system publishes `can_delete` for the account and for `role:admin#assignee`
 
 #### Scenario: A repeat
 - **WHEN** the call is repeated for an account that has its personal tenant
@@ -86,4 +87,3 @@ The system SHALL list the personal tenant of an account first, and its other ten
 #### Scenario: A user with a personal tenant and two organisations
 - **WHEN** the system lists the tenants of the user, and one organisation is older than the personal tenant
 - **THEN** the personal tenant is first, then the organisations by id
-
