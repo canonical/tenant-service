@@ -6,6 +6,7 @@ package permissions
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -238,6 +239,23 @@ func (p *GRPCPublisher) Publish(ctx context.Context, tenantID string, ops ...*v1
 			return
 		}
 	}
+}
+
+var _ Sender = (*GRPCPublisher)(nil)
+
+// Send implements Sender. It does not use the queue.
+func (p *GRPCPublisher) Send(ctx context.Context, ops ...*v1.PermissionOperation) error {
+	for _, env := range buildEnvelopes(ctx, p.service, ops...) {
+		rpcCtx, cancel := context.WithTimeout(ctx, p.rpcTimeout)
+		_, err := p.client.IngestPermissionUpdate(rpcCtx, env)
+		cancel()
+		if err != nil {
+			p.recorder.record(resultFailure, stageDelivery, 1)
+			return fmt.Errorf("failed to send permission update %s: %w", env.GetMessageId(), err)
+		}
+		p.recorder.record(resultSuccess, stageDelivery, 1)
+	}
+	return nil
 }
 
 func (p *GRPCPublisher) runWorker() {

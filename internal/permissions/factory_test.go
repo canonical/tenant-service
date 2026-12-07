@@ -129,3 +129,12 @@ func TestNewPublisher(t *testing.T) {
 		})
 	}
 }
+
+func TestNewSender_OnlyStandalone(t *testing.T) {
+	for _, mode := range []string{"", "noop", "platform"} {
+		_, err := NewSender(config.PermissionsConfig{Mode: mode}, nil, nil)
+		if err == nil {
+			t.Errorf("mode %q: expected an error", mode)
+		}
+	}
+}

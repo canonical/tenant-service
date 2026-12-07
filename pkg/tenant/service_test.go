@@ -363,12 +363,14 @@ func TestService_CreateTenant(t *testing.T) {
 
 	testCases := []struct {
 		name        string
-		setupMocks  func(*MockStorageInterface)
+		setupMocks  func(*MockStorageInterface, *permissions.MockPublisher)
 		expectedErr bool
 	}{
 		{
-			name: "success",
-			setupMocks: func(mockStorage *MockStorageInterface) {
+			name: "no admin: the platform admins only",
+			setupMocks: func(mockStorage *MockStorageInterface, mockPublisher *permissions.MockPublisher) {
+				mockPublisher.EXPECT().Publish(gomock.Any(), createdTenant.ID,
+					permissions.PlatformAdminPermissionOp(v1.PermissionOp_PERMISSION_OP_WRITE, createdTenant.ID))
 				mockStorage.EXPECT().CreateTenant(gomock.Any(), gomock.Any()).DoAndReturn(
 					func(_ context.Context, t *types.Tenant) (*types.Tenant, error) {
 						if t.Name != name {
@@ -384,7 +386,7 @@ func TestService_CreateTenant(t *testing.T) {
 		},
 		{
 			name: "storage error",
-			setupMocks: func(mockStorage *MockStorageInterface) {
+			setupMocks: func(mockStorage *MockStorageInterface, _ *permissions.MockPublisher) {
 				mockStorage.EXPECT().CreateTenant(gomock.Any(), gomock.Any()).Return(nil, errors.New("storage error"))
 			},
 			expectedErr: true,
@@ -407,9 +409,9 @@ func TestService_CreateTenant(t *testing.T) {
 			s := NewService(mockStorage, mockPublisher, mockKratos, time.Hour, mockTracer, mockMonitor, mockLogger)
 
 			mockTracer.EXPECT().Start(gomock.Any(), "admin.CreateTenant").Return(context.Background(), trace.SpanFromContext(context.Background()))
-			tc.setupMocks(mockStorage)
+			tc.setupMocks(mockStorage, mockPublisher)
 
-			tenant, err := s.CreateTenant(context.Background(), name)
+			tenant, err := s.CreateTenant(context.Background(), name, "")
 
 			if tc.expectedErr {
 				if err == nil {
@@ -513,7 +515,7 @@ func TestService_DeleteTenant(t *testing.T) {
 				})
 			}
 		}
-		return ops
+		return append(ops, permissions.PlatformAdminPermissionOp(v1.PermissionOp_PERMISSION_OP_DELETE, tenantID))
 	}
 
 	pageToken := func(token string) gomock.Matcher {
@@ -556,12 +558,12 @@ func TestService_DeleteTenant(t *testing.T) {
 			expectedErr: false,
 		},
 		{
-			name: "success - no members publishes no ops",
+			name: "success - no members revokes the platform admins only",
 			setupMocks: func(mockStorage *MockStorageInterface, mockPublisher *permissions.MockPublisher, mockLogger *MockLoggerInterface) {
 				gomock.InOrder(
 					mockStorage.EXPECT().ListMembersByTenantID(gomock.Any(), tenantID, pageToken("")).Return(nil, "", nil),
 					mockStorage.EXPECT().DeleteTenant(gomock.Any(), tenantID).Return(nil),
-					mockPublisher.EXPECT().Publish(gomock.Any(), tenantID).Times(1),
+					mockPublisher.EXPECT().Publish(gomock.Any(), tenantID, revokeOps()...).Times(1),
 				)
 			},
 			expectedErr: false,
@@ -1311,7 +1313,10 @@ func TestService_CreatePersonalTenant(t *testing.T) {
 		gomock.InOrder(
 			st.EXPECT().CreatePersonalTenant(gomock.Any(), tIdentity, "ivy@hooli.example's Org").Return(personalTenant(), true, nil),
 			st.EXPECT().AddMember(gomock.Any(), tTenant, tIdentity).Return("m", nil),
-			p.EXPECT().Publish(gomock.Any(), tTenant, grantOp(tTenant, tIdentity, permissions.RelationCanDelete)).Times(1),
+			p.EXPECT().Publish(gomock.Any(), tTenant,
+				grantOp(tTenant, tIdentity, permissions.RelationCanDelete),
+				permissions.PlatformAdminPermissionOp(v1.PermissionOp_PERMISSION_OP_WRITE, tTenant),
+			).Times(1),
 		)
 
 		tn, created, err := s.CreatePersonalTenant(context.Background(), tIdentity, "")
@@ -1613,3 +1618,38 @@ func (enabledOnly) Matches(x any) bool {
 }
 
 func (enabledOnly) String() string { return "enabled tenants only" }
+
+func TestService_CreateTenant_Admin(t *testing.T) {
+	created := &types.Tenant{ID: tTenant, Name: "Hooli", Enabled: true}
+
+	t.Run("an enabled tenant with the admin as member; the platform admins, can_view and can_delete in one envelope", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s, st, _, p, _ := newTestService(ctrl)
+
+		gomock.InOrder(
+			st.EXPECT().CreateTenant(gomock.Any(), &types.Tenant{Name: "Hooli", Enabled: true}).Return(created, nil),
+			st.EXPECT().AddMember(gomock.Any(), tTenant, tIdentity).Return("m", nil),
+			p.EXPECT().Publish(gomock.Any(), tTenant,
+				permissions.PlatformAdminPermissionOp(v1.PermissionOp_PERMISSION_OP_WRITE, tTenant),
+				grantOp(tTenant, tIdentity, permissions.RelationCanView),
+				grantOp(tTenant, tIdentity, permissions.RelationCanDelete),
+			),
+		)
+
+		if tn, err := s.CreateTenant(context.Background(), "Hooli", tIdentity); err != nil || tn.ID != tTenant {
+			t.Fatalf("got %+v, %v", tn, err)
+		}
+	})
+
+	t.Run("a failed membership publishes nothing", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s, st, _, _, _ := newTestService(ctrl)
+
+		st.EXPECT().CreateTenant(gomock.Any(), gomock.Any()).Return(created, nil)
+		st.EXPECT().AddMember(gomock.Any(), tTenant, tIdentity).Return("", errors.New("db down"))
+
+		if _, err := s.CreateTenant(context.Background(), "Hooli", tIdentity); err == nil {
+			t.Fatal("expected an error")
+		}
+	})
+}

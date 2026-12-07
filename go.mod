@@ -6,7 +6,7 @@ require (
 	buf.build/go/protovalidate v1.4.1
 	github.com/Masterminds/squirrel v1.5.4
 	github.com/canonical/authorization-service v1.0.1-0.20261202214144-8312fdd42af8
-	github.com/canonical/identity-platform-api v0.0.0-20261118120358-db9a1a737e97
+	github.com/canonical/identity-platform-api v0.0.0-20261210104903-2cff0c63ecb1
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/exaring/otelpgx v0.14.0
 	github.com/go-chi/chi/v5 v5.5.0

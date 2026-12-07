@@ -216,12 +216,14 @@ func (s *Service) invitePending(ctx context.Context, span trace.Span, tenantID, 
 	return &types.Invitation{Pending: true}, nil
 }
 
-func (s *Service) CreateTenant(ctx context.Context, name string) (*types.Tenant, error) {
+// CreateTenant creates an enabled tenant. With an adminID, that user becomes
+// its member and admin.
+func (s *Service) CreateTenant(ctx context.Context, name, adminID string) (*types.Tenant, error) {
 	ctx, span := s.tracer.Start(ctx, "admin.CreateTenant")
 	defer span.End()
 
 	actor, _ := authentication.GetUserID(ctx)
-	s.logger.Debugw("creating tenant", "name", name, "actor", actor)
+	s.logger.Debugw("creating tenant", "name", name, "admin_id", adminID, "actor", actor)
 
 	t := &types.Tenant{
 		Name:    name,
@@ -234,7 +236,24 @@ func (s *Service) CreateTenant(ctx context.Context, name string) (*types.Tenant,
 		return nil, fmt.Errorf("failed to create tenant: %w", err)
 	}
 
-	s.logger.Infow("tenant created", "tenant_id", created.ID, "name", created.Name)
+	ops := []*v1.PermissionOperation{permissions.PlatformAdminPermissionOp(v1.PermissionOp_PERMISSION_OP_WRITE, created.ID)}
+	if adminID != "" {
+		if _, err := s.storage.AddMember(ctx, created.ID, adminID); err != nil {
+			s.recordError(span, "failed to add member to tenant", err,
+				"tenant_id", created.ID,
+				"identity_id", adminID,
+			)
+			return nil, fmt.Errorf("failed to add member: %w", err)
+		}
+		// can_view, as every member has.
+		ops = append(ops,
+			permissions.TenantPermissionOp(v1.PermissionOp_PERMISSION_OP_WRITE, adminID, permissions.RelationCanView, created.ID),
+			permissions.TenantPermissionOp(v1.PermissionOp_PERMISSION_OP_WRITE, adminID, permissions.RelationCanDelete, created.ID),
+		)
+	}
+	s.publisher.Publish(ctx, created.ID, ops...)
+
+	s.logger.Infow("tenant created", "tenant_id", created.ID, "name", created.Name, "admin_id", adminID)
 	s.logger.Security().AdminAction(actor, "create_tenant", "tenant.Service.CreateTenant", created.ID)
 	return created, nil
 }
@@ -306,12 +325,15 @@ func (s *Service) CreatePersonalTenant(ctx context.Context, identityID, email st
 	}
 
 	// Grant the account full control of its tenant asynchronously via the permissions publisher.
-	s.publisher.Publish(ctx, tenant.ID, permissions.TenantPermissionOp(
-		v1.PermissionOp_PERMISSION_OP_WRITE,
-		identityID,
-		permissions.RelationCanDelete,
-		tenant.ID,
-	))
+	s.publisher.Publish(ctx, tenant.ID,
+		permissions.TenantPermissionOp(
+			v1.PermissionOp_PERMISSION_OP_WRITE,
+			identityID,
+			permissions.RelationCanDelete,
+			tenant.ID,
+		),
+		permissions.PlatformAdminPermissionOp(v1.PermissionOp_PERMISSION_OP_WRITE, tenant.ID),
+	)
 
 	s.logger.Infow("personal tenant created", "tenant_id", tenant.ID, "identity_id", identityID)
 	s.logger.Security().AdminAction(identityID, "create_personal_tenant", "tenant.Service.CreatePersonalTenant", tenant.ID)
@@ -370,6 +392,7 @@ func (s *Service) DeleteTenant(ctx context.Context, id string) error {
 		}
 		pageToken = next
 	}
+	ops = append(ops, permissions.PlatformAdminPermissionOp(v1.PermissionOp_PERMISSION_OP_DELETE, id))
 
 	if err := s.storage.DeleteTenant(ctx, id); err != nil {
 		s.recordError(span, "failed to delete tenant from storage", err, "tenant_id", id)

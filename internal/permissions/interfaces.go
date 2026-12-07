@@ -20,6 +20,17 @@ type Publisher interface {
 	Close() error
 }
 
+// Sender sends permission operations and waits for the authorization service to
+// accept them.
+type Sender interface {
+	// Send sends ops in envelopes of at most MaxOperationsPerEnvelope operations, one
+	// after the other, and returns the first error.
+	Send(ctx context.Context, ops ...*v1.PermissionOperation) error
+
+	// Close releases underlying connections.
+	Close() error
+}
+
 // NoopPublisher is a no-op implementation of Publisher used when permission publishing is disabled or during testing.
 type NoopPublisher struct{}
 
