@@ -7,7 +7,7 @@ Two operations change the members of a tenant directly, without an invitation. A
 Key decisions:
 
 - Provisioning stays the direct way in. It makes the address a member at once, and it creates the account if needed. It also spends a pending invitation of that address.
-- Removal revokes every relation that the member can hold on the tenant: `can_view`, `can_edit` and `can_delete`. This service grants only `can_view` to a member. We turned down a removal that revokes `can_view` alone. In that case, a relation granted through the Authorization Service stays after the membership ends. This service does not know which relations were granted.
+- Removal revokes every relation that the member can hold on the tenant: `can_view`, `can_edit` and `can_delete`. This service grants `can_view` to a member, and `can_delete` to the member who creates a tenant. We turned down a removal that revokes `can_view` alone. In that case, a relation granted through the Authorization Service stays after the membership ends. This service does not know which relations were granted.
 - Removal ends the membership and nothing else. It does not change the account, its sessions or its other tenants.
 
 **Non-goals:**

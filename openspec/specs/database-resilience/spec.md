@@ -23,6 +23,7 @@ Key decisions:
 - A limit on the publishing of permission events. This stays asynchronous.
 
 ## Requirements
+
 ### Requirement: Every database connection carries the same timeouts
 The system SHALL open every connection of its pool with `lock_timeout` 2 s, `statement_timeout` 5 s and `idle_in_transaction_session_timeout` 15 s. The `migrate` command SHALL open its connection with `lock_timeout` 3 s. The values are fixed in the service. An operator cannot configure them.
 
@@ -36,7 +37,7 @@ The system SHALL open every connection of its pool with `lock_timeout` 2 s, `sta
 - **AND** if the command runs again after the lock is free, it applies the migration
 
 ### Requirement: Failures and refusals tell the caller what to do
-For `InviteMember`, `UpdateTenant`, `ProvisionUser`, `RemoveTenantUser`, `LookupTenants`, MFA policy, `TenantSignInService`, and `TenantSSOPolicyService` RPCs, the system SHALL map rule refusals to their status code with `<REASON>: ` prefix and `google.rpc.ErrorInfo` (`tenant-service` domain), lock timeouts to `ABORTED`, statement timeouts to `UNAVAILABLE`, and other/Kratos/commit failures to `INTERNAL` with a fixed message (logging the error). Other RPCs report failures as before.
+For `InviteMember`, `UpdateTenant`, `ProvisionUser`, `RemoveTenantUser`, `CreateTenant`, `LookupTenants`, MFA policy, `TenantSignInService` and `TenantSSOPolicyService` RPCs, the system SHALL map rule refusals to their status code with `<REASON>: ` prefix and `google.rpc.ErrorInfo` (`tenant-service` domain), lock timeouts to `ABORTED`, statement timeouts to `UNAVAILABLE`, and other/Kratos/commit failures to `INTERNAL` with a fixed message, logging the error. Other RPCs report failures as before.
 
 #### Scenario: A refusal with a reason
 - **WHEN** `JoinTenant` refuses an address that is not admitted
@@ -80,4 +81,3 @@ The system SHALL limit every Kratos call to 5 s. In `InviteMember`, `ProvisionUs
 - **WHEN** `GetSignInContext` waits for Kratos
 - **THEN** the call holds no transaction
 - **AND** the call does not delay a policy write of the same tenant
-

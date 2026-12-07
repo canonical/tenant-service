@@ -4,7 +4,11 @@ Date: 2026-02-18
 
 ## Status
 
-Accepted
+Accepted. Amended on 2026-12-07: the system stores no owners. A tenant admin is a user with a
+direct `can_delete` on the tenant in the Authorization Service, and an admin and an owner are the same.
+The caller of `CreateTenant` is its admin, unless the request sets `skip_membership` or the caller
+is a client. No operation makes a second user an admin yet, so a tenant has one admin at most.
+Platform admins have `can_delete` on every tenant.
 
 ## Context
 
