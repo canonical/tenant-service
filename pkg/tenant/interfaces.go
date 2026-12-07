@@ -13,7 +13,7 @@ import (
 
 type ServiceInterface interface {
 	InviteMember(ctx context.Context, tenantID, email string) (*types.Invitation, error)
-	CreateTenant(ctx context.Context, name string) (*types.Tenant, error)
+	CreateTenant(ctx context.Context, name, adminID string) (*types.Tenant, error)
 	CreatePersonalTenant(ctx context.Context, identityID, email string) (*types.Tenant, bool, error)
 	UpdateTenant(ctx context.Context, tenant *types.Tenant, paths []string) (*types.Tenant, error)
 	DeleteTenant(ctx context.Context, id string) error

@@ -176,7 +176,7 @@ Use the CLI to simulate an invite. You need the Tenant ID from the previous step
 # Status "pending": an existing account, or a new address at a tenant that requires company sign-in,
 # becomes a member (and is granted can_view) when the user signs in to the tenant; the invitation
 # expires after INVITATION_LIFETIME.
-# Elevated permissions are managed via the authorization service.
+# An invited member gets can_view only; no operation makes a member a tenant admin.
 ```
 
 ### 3. Enterprise Onboarding
@@ -186,13 +186,15 @@ Manual provisioning flow for enterprise customers.
 **How to run (Admin CLI):**
 
 ```bash
-# 1. Create a new Tenant
-./app tenant create "Acme Corp"
+# 1. Create a new Tenant; without --skip-membership, a user's token makes the user its member and
+# admin (a client's token, whose client_id is its sub, makes no member)
+./app tenant create --skip-membership "Acme Corp"
 # Output: Tenant created: Acme Corp (ID: <uuid>)
 
 # 2. Provision the first member of the Tenant (granted can_view)
 ./app tenant users provision <uuid> alice@acme.com
-# 3. Grant the member can_delete on tenant:<uuid> through the authorization service API
+# No operation makes the member a tenant admin: platform admins manage the tenant. For a tenant
+# admin, a user of the customer creates the tenant instead, and becomes its admin.
 ```
 
 ### 4. Tenant-Aware Login

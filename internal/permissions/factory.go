@@ -177,6 +177,19 @@ func TenantPermissionOp(op v1.PermissionOp, identityID, relation, tenantID strin
 	}
 }
 
+// platformAdmins is the subject of every platform admin: the assignees of role:admin.
+const platformAdmins = "role:admin#assignee"
+
+// PlatformAdminPermissionOp builds the can_delete operation of the platform admins on a tenant.
+func PlatformAdminPermissionOp(op v1.PermissionOp, tenantID string) *v1.PermissionOperation {
+	return &v1.PermissionOperation{
+		Op:       op,
+		Subject:  platformAdmins,
+		Relation: RelationCanDelete,
+		Object:   "tenant:" + strings.ToLower(tenantID),
+	}
+}
+
 // RevokeTenantPermissionOps builds DELETE operations for every relation a user may hold
 // on a tenant. The authorization service ignores deletes for tuples that do not exist.
 func RevokeTenantPermissionOps(identityID, tenantID string) []*v1.PermissionOperation {
