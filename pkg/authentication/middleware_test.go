@@ -31,6 +31,7 @@ func TestMiddleware_Authenticate(t *testing.T) {
 		expectedStatusCode int
 		expectedBody       string
 		expectedUserID     string
+		expectedClient     bool
 	}{
 		{
 			name:       "Missing token - rejects request",
@@ -57,7 +58,7 @@ func TestMiddleware_Authenticate(t *testing.T) {
 			authHeader: "Bearer invalid-token",
 			setupMocks: func(ctrl *gomock.Controller) TokenVerifierInterface {
 				mockVerifier := NewMockTokenVerifierInterface(ctrl)
-				mockVerifier.EXPECT().VerifyToken(gomock.Any(), "invalid-token").Return("", fmt.Errorf("invalid token"))
+				mockVerifier.EXPECT().VerifyToken(gomock.Any(), "invalid-token").Return(nil, fmt.Errorf("invalid token"))
 				return mockVerifier
 			},
 			expectedStatusCode: http.StatusUnauthorized,
@@ -68,12 +69,25 @@ func TestMiddleware_Authenticate(t *testing.T) {
 			authHeader: "Bearer valid-token",
 			setupMocks: func(ctrl *gomock.Controller) TokenVerifierInterface {
 				mockVerifier := NewMockTokenVerifierInterface(ctrl)
-				mockVerifier.EXPECT().VerifyToken(gomock.Any(), "valid-token").Return("user-123", nil)
+				mockVerifier.EXPECT().VerifyToken(gomock.Any(), "valid-token").Return(&Caller{ID: "user-123"}, nil)
 				return mockVerifier
 			},
 			expectedStatusCode: http.StatusOK,
 			expectedBody:       "success",
 			expectedUserID:     "user-123",
+		},
+		{
+			name:       "A client's token",
+			authHeader: "Bearer client-token",
+			setupMocks: func(ctrl *gomock.Controller) TokenVerifierInterface {
+				mockVerifier := NewMockTokenVerifierInterface(ctrl)
+				mockVerifier.EXPECT().VerifyToken(gomock.Any(), "client-token").Return(&Caller{ID: "client-1", ClientID: "client-1"}, nil)
+				return mockVerifier
+			},
+			expectedStatusCode: http.StatusOK,
+			expectedBody:       "success",
+			expectedUserID:     "client-1",
+			expectedClient:     true,
 		},
 	}
 
@@ -95,8 +109,10 @@ func TestMiddleware_Authenticate(t *testing.T) {
 			middleware := NewMiddleware(mockVerifier, mockTracer, mockMonitor, mockLogger)
 
 			var userID string
+			var client bool
 			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				userID, _ = GetUserID(r.Context())
+				client = IsClient(r.Context())
 				w.WriteHeader(http.StatusOK)
 				w.Write([]byte("success"))
 			})
@@ -127,6 +143,9 @@ func TestMiddleware_Authenticate(t *testing.T) {
 
 			if userID != tt.expectedUserID {
 				t.Errorf("expected user ID %q, got %q", tt.expectedUserID, userID)
+			}
+			if client != tt.expectedClient {
+				t.Errorf("expected client %v, got %v", tt.expectedClient, client)
 			}
 		})
 	}
@@ -252,7 +271,7 @@ func TestMiddleware_GRPCInterceptor(t *testing.T) {
 			name: "invalid token returns Unauthenticated",
 			ctx:  ctxWithBearer("bad-token"),
 			setup: func(v *MockTokenVerifierInterface) {
-				v.EXPECT().VerifyToken(gomock.Any(), "bad-token").Return("", fmt.Errorf("invalid"))
+				v.EXPECT().VerifyToken(gomock.Any(), "bad-token").Return(nil, fmt.Errorf("invalid"))
 			},
 			wantCode: codes.Unauthenticated,
 		},
@@ -260,7 +279,7 @@ func TestMiddleware_GRPCInterceptor(t *testing.T) {
 			name: "valid token calls handler with user in context",
 			ctx:  ctxWithBearer("good-token"),
 			setup: func(v *MockTokenVerifierInterface) {
-				v.EXPECT().VerifyToken(gomock.Any(), "good-token").Return("user-123", nil)
+				v.EXPECT().VerifyToken(gomock.Any(), "good-token").Return(&Caller{ID: "user-123"}, nil)
 			},
 			wantCode: codes.OK,
 			wantUser: "user-123",
@@ -327,7 +346,7 @@ func TestMiddleware_GRPCStreamInterceptor(t *testing.T) {
 			name: "invalid token returns Unauthenticated",
 			ctx:  ctxWithBearer("bad-token"),
 			setup: func(v *MockTokenVerifierInterface) {
-				v.EXPECT().VerifyToken(gomock.Any(), "bad-token").Return("", fmt.Errorf("invalid"))
+				v.EXPECT().VerifyToken(gomock.Any(), "bad-token").Return(nil, fmt.Errorf("invalid"))
 			},
 			wantCode: codes.Unauthenticated,
 		},
@@ -335,7 +354,7 @@ func TestMiddleware_GRPCStreamInterceptor(t *testing.T) {
 			name: "valid token propagates user through stream context",
 			ctx:  ctxWithBearer("good-token"),
 			setup: func(v *MockTokenVerifierInterface) {
-				v.EXPECT().VerifyToken(gomock.Any(), "good-token").Return("user-456", nil)
+				v.EXPECT().VerifyToken(gomock.Any(), "good-token").Return(&Caller{ID: "user-456"}, nil)
 			},
 			wantCode: codes.OK,
 			wantUser: "user-456",

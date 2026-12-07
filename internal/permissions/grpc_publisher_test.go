@@ -516,3 +516,10 @@ func TestGRPCPublisher_ZeroValueSafe(t *testing.T) {
 		require.NoError(t, zero.Close())
 	})
 }
+
+func TestPlatformAdminPermissionOp(t *testing.T) {
+	op := PlatformAdminPermissionOp(v1.PermissionOp_PERMISSION_OP_WRITE, "7E1C0D4A-0000-4000-8000-000000000001")
+	assert.Equal(t, "role:admin#assignee", op.Subject)
+	assert.Equal(t, RelationCanDelete, op.Relation)
+	assert.Equal(t, "tenant:7e1c0d4a-0000-4000-8000-000000000001", op.Object)
+}

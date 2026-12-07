@@ -195,8 +195,11 @@ func (c *HTTPTenantClient) CreateTenant(ctx context.Context, name string) (strin
 		return "", err
 	}
 
+	// No member, whatever the token: JWT_TOKEN can be a user's.
+	skipMembership := true
 	resp, err := c.client.TenantServiceCreateTenant(ctx, httpclient.TenantServiceCreateTenantJSONRequestBody{
-		Name: &name,
+		Name:           &name,
+		SkipMembership: &skipMembership,
 	}, authEditor)
 	if err != nil {
 		return "", err
@@ -593,7 +596,8 @@ func (c *GRPCTenantClient) CreateTenant(ctx context.Context, name string) (strin
 	}
 
 	resp, err := c.client.CreateTenant(authCtx, &v0.CreateTenantRequest{
-		Name: name,
+		Name:           name,
+		SkipMembership: true,
 	})
 	if err != nil {
 		return "", err

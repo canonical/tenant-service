@@ -162,10 +162,22 @@ func (h *Handler) CreateTenant(ctx context.Context, req *v0.CreateTenantRequest)
 		return nil, status.Errorf(codes.InvalidArgument, "name is required")
 	}
 
-	tenant, err := h.service.CreateTenant(ctx, req.Name)
+	adminID := ""
+	if !req.SkipMembership && !authentication.IsClient(ctx) {
+		userID, ok := authentication.GetUserID(ctx)
+		if !ok {
+			return nil, status.Error(codes.Unauthenticated, "no user in the token: set skip_membership")
+		}
+		// A subject that is not a UUID cannot be a member.
+		if err := uuid.Validate(userID); err != nil {
+			return nil, status.Error(codes.InvalidArgument, "the subject of the token is not a UUID")
+		}
+		adminID = userID
+	}
+
+	tenant, err := h.service.CreateTenant(ctx, req.Name, adminID)
 	if err != nil {
-		h.logger.Errorw("failed to create tenant", "name", req.Name, "error", err)
-		return nil, status.Errorf(codes.Internal, "failed to create tenant: %v", err)
+		return nil, failed(h.logger, err, "failed to create tenant", "name", req.Name, "admin_id", adminID)
 	}
 
 	return &v0.CreateTenantResponse{

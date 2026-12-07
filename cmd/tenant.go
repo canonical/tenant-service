@@ -30,9 +30,11 @@ var createTenantCmd = &cobra.Command{
 		}
 		defer conn()
 
+		skipMembership, _ := cmd.Flags().GetBool("skip-membership")
 		ctx := getAuthenticatedContext(context.Background())
 		resp, err := client.CreateTenant(ctx, &v0.CreateTenantRequest{
-			Name: args[0],
+			Name:           args[0],
+			SkipMembership: skipMembership,
 		})
 		if err != nil {
 			return fmt.Errorf("failed to create tenant: %w", err)
@@ -185,6 +187,8 @@ func init() {
 	tenantCmd.AddCommand(activateTenantCmd)
 	tenantCmd.AddCommand(deactivateTenantCmd)
 	tenantCmd.AddCommand(updateTenantCmd)
+
+	createTenantCmd.Flags().Bool("skip-membership", false, "Do not make the caller a member and admin of the tenant (a client's token never makes one)")
 
 	// Removed owners flag as it's not supported in simple name/enable update
 }
