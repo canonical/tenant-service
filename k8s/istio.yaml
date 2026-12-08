@@ -50,6 +50,7 @@ spec:
               - "/api/v0/tenants/*"
               - "/api/v0/users"
               - "/api/v0/users/*"
+              - "/api/v0/me/tenants"
             notPaths:
               # Unauthenticated tenant lookup used by login UI
               - "/api/v0/tenants/lookup"

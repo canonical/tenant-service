@@ -99,7 +99,7 @@ func serve() error {
 		}
 	}()
 
-	var jwtVerifier authentication.TokenVerifierInterface
+	var jwtVerifier, httpVerifier authentication.TokenVerifierInterface
 	if specs.AuthenticationEnabled {
 		// Parse allowed subjects from comma-separated string
 		var allowedSubjects []string
@@ -127,9 +127,23 @@ func serve() error {
 		if err != nil {
 			return fmt.Errorf("failed to setup JWT authenticator: %v", err)
 		}
+
+		// The HTTP API is behind the gateway, which forwards the Secure Token Service's tokens.
+		httpVerifier, err = authentication.NewHTTPAuthenticator(
+			context.Background(),
+			specs.AuthenticationHTTPJwksURL,
+			jwtVerifier,
+			tracer,
+			monitor,
+			logger,
+		)
+		if err != nil {
+			return fmt.Errorf("invalid AUTHENTICATION_HTTP_JWKS_URL: %w", err)
+		}
 	} else {
 		logger.Warn("WARNING: JWT authentication is DISABLED — this should only be used in development/debug mode")
 		jwtVerifier = authentication.NewNoopVerifier()
+		httpVerifier = jwtVerifier
 	}
 
 	kratosClient := kratos.NewClient(
@@ -150,6 +164,7 @@ func serve() error {
 	)
 
 	authMiddleware := authentication.NewMiddleware(jwtVerifier, tracer, monitor, logger)
+	httpAuthMiddleware := authentication.NewMiddleware(httpVerifier, tracer, monitor, logger)
 
 	validator, err := protovalidate.New()
 	if err != nil {
@@ -211,7 +226,7 @@ func serve() error {
 	router := web.NewRouter(
 		specs.WebhooksAPIToken,
 		tenantHandler,
-		authMiddleware,
+		httpAuthMiddleware,
 		s,
 		dbClient,
 		tenantService,
