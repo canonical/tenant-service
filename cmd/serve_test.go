@@ -7,6 +7,11 @@ import (
 	"testing"
 
 	v0 "github.com/canonical/identity-platform-api/v0/tenant"
+	"github.com/canonical/tenant-service/internal/config"
+	"github.com/canonical/tenant-service/internal/logging"
+	"github.com/canonical/tenant-service/internal/monitoring"
+	"github.com/canonical/tenant-service/internal/tracing"
+	"github.com/canonical/tenant-service/pkg/authentication"
 	"google.golang.org/grpc"
 )
 
@@ -44,5 +49,59 @@ func TestGRPCReadOnlyMethods(t *testing.T) {
 				t.Errorf("%s: read-only %v, transactional %v", method, readOnly[method], transactional[method])
 			}
 		}
+	}
+}
+
+func TestBuildHTTPVerifier(t *testing.T) {
+	logger := logging.NewNoopLogger()
+	tracer := tracing.NewNoopTracer()
+	monitor := monitoring.NewNoopMonitor("tenant-service", logger)
+	grpcVerifier := authentication.NewNoopVerifier()
+
+	tests := []struct {
+		name       string
+		specs      config.EnvSpec
+		wantKeySet bool
+		wantErr    bool
+	}{
+		{
+			name:  "without a key set the HTTP API keeps the gRPC verifier",
+			specs: config.EnvSpec{AuthenticationEnabled: true},
+		},
+		{
+			name:       "with a key set the HTTP API has its own verifier",
+			specs:      config.EnvSpec{AuthenticationEnabled: true, AuthenticationHTTPJwksURL: "https://sts.example.com/.well-known/jwks.json"},
+			wantKeySet: true,
+		},
+		{
+			name:  "the key set has no effect without authentication",
+			specs: config.EnvSpec{AuthenticationHTTPJwksURL: "https://sts.example.com/.well-known/jwks.json"},
+		},
+		{
+			name:    "an invalid key set URL stops the start",
+			specs:   config.EnvSpec{AuthenticationEnabled: true, AuthenticationHTTPJwksURL: "sts.example.com/jwks.json"},
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			verifier, err := buildHTTPVerifier(&tt.specs, grpcVerifier, tracer, monitor, logger)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatal("expected an error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if _, isKeySet := verifier.(*authentication.KeySetVerifier); isKeySet != tt.wantKeySet {
+				t.Fatalf("key set verifier: got %v, want %v", isKeySet, tt.wantKeySet)
+			}
+			if !tt.wantKeySet && verifier != authentication.TokenVerifierInterface(grpcVerifier) {
+				t.Fatal("expected the gRPC verifier")
+			}
+		})
 	}
 }

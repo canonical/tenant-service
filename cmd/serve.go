@@ -23,6 +23,7 @@ import (
 	"github.com/canonical/tenant-service/internal/grpcutil"
 	"github.com/canonical/tenant-service/internal/kratos"
 	"github.com/canonical/tenant-service/internal/logging"
+	"github.com/canonical/tenant-service/internal/monitoring"
 	"github.com/canonical/tenant-service/internal/monitoring/prometheus"
 	"github.com/canonical/tenant-service/internal/permissions"
 	"github.com/canonical/tenant-service/internal/storage"
@@ -151,6 +152,13 @@ func serve() error {
 
 	authMiddleware := authentication.NewMiddleware(jwtVerifier, tracer, monitor, logger)
 
+	// The HTTP API is behind the gateway, which forwards the Secure Token Service's tokens.
+	httpVerifier, err := buildHTTPVerifier(specs, jwtVerifier, tracer, monitor, logger)
+	if err != nil {
+		return err
+	}
+	httpAuthMiddleware := authentication.NewMiddleware(httpVerifier, tracer, monitor, logger)
+
 	validator, err := protovalidate.New()
 	if err != nil {
 		return fmt.Errorf("failed to create request validator: %w", err)
@@ -211,7 +219,7 @@ func serve() error {
 	router := web.NewRouter(
 		specs.WebhooksAPIToken,
 		tenantHandler,
-		authMiddleware,
+		httpAuthMiddleware,
 		s,
 		dbClient,
 		tenantService,
@@ -286,6 +294,32 @@ func serve() error {
 	}
 
 	return serverError
+}
+
+// buildHTTPVerifier returns the verifier of the HTTP API: the one of the gRPC
+// API, or the key set of AUTHENTICATION_HTTP_JWKS_URL when it is set.
+func buildHTTPVerifier(
+	specs *config.EnvSpec,
+	grpcVerifier authentication.TokenVerifierInterface,
+	tracer tracing.TracingInterface,
+	monitor monitoring.MonitorInterface,
+	logger logging.LoggerInterface,
+) (authentication.TokenVerifierInterface, error) {
+	if !specs.AuthenticationEnabled || specs.AuthenticationHTTPJwksURL == "" {
+		return grpcVerifier, nil
+	}
+
+	if specs.AuthenticationHTTPJwksURL == specs.AuthenticationJwksURL {
+		logger.Warn("AUTHENTICATION_HTTP_JWKS_URL is equal to AUTHENTICATION_JWKS_URL: the HTTP API checks no issuer, allowed subjects or required scope of these tokens")
+	}
+
+	verifier, err := authentication.NewKeySetVerifier(context.Background(), specs.AuthenticationHTTPJwksURL, tracer, monitor, logger)
+	if err != nil {
+		return nil, fmt.Errorf("invalid AUTHENTICATION_HTTP_JWKS_URL: %w", err)
+	}
+
+	logger.Infof("The HTTP API admits only the tokens of the JWKS URL: %s", specs.AuthenticationHTTPJwksURL)
+	return verifier, nil
 }
 
 // grpcReadOnlyMethods returns the RPCs that run without a database transaction:
