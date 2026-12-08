@@ -4,6 +4,17 @@
 
 Defines the contract for federating `tenant-service` with the Canonical Identity Platform Authorization Service, delegating access checks to upstream gateway infrastructure and publishing permission lifecycle events via configurable `noop`, `platform` (Kafka), and `standalone` (Authorization Service gRPC ingestion with OAuth2 client-credentials authentication) modes.
 
+### Tokens of two issuers
+
+Behind the gateway, the Authorization Service exchanges the credential of the caller at STS and forwards the STS token to the HTTP API. Other services call the gRPC API directly with a client-credentials token of the OAuth2 server. `AUTHENTICATION_HTTP_JWKS_URL` gives the HTTP API its own key set. When it is the key set of STS, each API has one issuer: the HTTP API accepts the tokens of STS, and the gRPC API accepts the tokens of `AUTHENTICATION_ISSUER`.
+
+- The system does not check the issuer of a token of the HTTP key set: the platform publishes only the STS key set, and only STS signs with these keys.
+- The allowed subjects and the required scope do not apply to a token of the HTTP key set. The gateway authorized the request, and the STS token of a user has no scope.
+- The gRPC API does not accept STS tokens. The gateway routes HTTP only, and the RPCs with no HTTP route keep the checks of `AUTHENTICATION_ISSUER`.
+- The system does not authorize: the Authorization Service does, at the gateway. Only the gateway must send API requests to the HTTP port. The same port also gets the webhooks of Kratos and Hydra.
+- Every authenticated HTTP route needs an STS token, `GET /api/v0/me/tenants` included. The gateway sends each of these routes through the Authorization Service, which has a rule for each.
+- Alternatives not taken: the HTTP API accepts the tokens of the two issuers (each API with one issuer is simpler); the callers of the gRPC API exchange their token at STS (this adds a dependency on STS to each caller).
+
 ## Requirements
 
 ### Requirement: Ingress Authorization Delegation
@@ -55,7 +66,7 @@ The system SHALL publish `DELETE` operations when it deletes a tenant: `can_view
 - **THEN** the system publishes multiple envelopes, each containing at most 100 operations
 
 ### Requirement: STS Bearer Token Verification
-The system SHALL verify incoming bearer JWT tokens issued by STS using keys from the configured JWKS endpoint, supporting both RS256 and ES256 signing algorithms.
+The system SHALL verify incoming bearer JWT tokens issued by STS using keys from the configured JWKS endpoint, supporting both RS256 and ES256 signing algorithms. When authentication is enabled and `AUTHENTICATION_HTTP_JWKS_URL` is set, the HTTP API SHALL accept only the tokens that the keys at this URL signed, and SHALL NOT check the issuer, the allowed subjects or the required scope of these tokens. The gRPC API SHALL accept only the tokens of `AUTHENTICATION_ISSUER`.
 
 #### Scenario: Valid STS token with ES256 signature is accepted
 - **WHEN** an authenticated request arrives with a valid STS token signed with ES256
@@ -66,15 +77,31 @@ The system SHALL verify incoming bearer JWT tokens issued by STS using keys from
 - **THEN** the system accepts the token and extracts the `sub` identity without rejecting the request
 
 #### Scenario: Token with mismatched issuer is rejected
-- **WHEN** an authenticated request arrives with a token whose `iss` claim does not match the configured issuer
+- **WHEN** `AUTHENTICATION_HTTP_JWKS_URL` is not set and an authenticated request arrives with a token whose `iss` claim does not match the configured issuer
 - **THEN** the system rejects the token verification with an error
 
-### Requirement: Gateway Bypass and Direct JWT Authentication for Self-Inspection
-The system SHALL configure Istio Gateway rules to bypass external authorization checks for `GET /api/v0/me/tenants` and SHALL validate caller identity directly via JWT authentication middleware.
+#### Scenario: Token of the HTTP key set on the HTTP API
+- **WHEN** `AUTHENTICATION_HTTP_JWKS_URL` is set, `AUTHENTICATION_REQUIRED_SCOPE` is configured, and an HTTP request arrives with a valid token that the keys at this URL signed and that has no scope
+- **THEN** the system verifies the token with these keys and attaches the `sub` and `client_id` claims to the request context
+
+#### Scenario: Token of another key set on the HTTP API
+- **WHEN** `AUTHENTICATION_HTTP_JWKS_URL` is set and an HTTP request arrives with a token that the keys at this URL did not sign
+- **THEN** the system rejects the token
+
+#### Scenario: Key set URL that is not valid
+- **WHEN** authentication is enabled and `AUTHENTICATION_HTTP_JWKS_URL` is set to a value that is not an `http` or `https` URL with a host and without credentials
+- **THEN** the system does not start
+
+#### Scenario: Token on the gRPC API
+- **WHEN** `AUTHENTICATION_HTTP_JWKS_URL` is set and a gRPC request arrives
+- **THEN** the system accepts only a token of `AUTHENTICATION_ISSUER`, with the allowed subjects and the required scope
+
+### Requirement: Self-Inspection Through the Gateway
+The system SHALL configure Istio Gateway rules to send `GET /api/v0/me/tenants` through external authorization, as the other authenticated routes of the service. The system SHALL take the caller from the `sub` claim of the bearer token that it verified.
 
 #### Scenario: Self-inspection endpoint validates caller JWT directly
-- **WHEN** a request arrives for `GET /api/v0/me/tenants` bypassing external authorization at the Istio Gateway
-- **THEN** the system validates the caller's JWT bearer token, extracts the user ID from the `sub` claim, and returns tenants associated with that user ID
+- **WHEN** a request for `GET /api/v0/me/tenants` passes external authorization at the Istio Gateway
+- **THEN** the system validates the forwarded bearer token, extracts the user ID from the `sub` claim, and returns tenants associated with that user ID
 
 ### Requirement: Ids in Permission Events
 The system SHALL write the ids of a permission event in lower case. This applies to the subject, the object and the key of the event. It applies whatever the case of the ids in the request. The database compares ids whatever their case, and the consumers of the event compare them as text.
