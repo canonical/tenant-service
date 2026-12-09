@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.1](https://github.com/canonical/tenant-service/compare/v0.6.0...v0.6.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deps:** update go deps ([8309b51](https://github.com/canonical/tenant-service/commit/8309b512e6fa99ec1edc1cc98846b390f51f32aa))
+* **deps:** update go deps ([326d4f4](https://github.com/canonical/tenant-service/commit/326d4f40d0a1dc2663fc5269c3965cdade9eda93))
+* **deps:** update go deps ([#232](https://github.com/canonical/tenant-service/issues/232)) ([fb6191e](https://github.com/canonical/tenant-service/commit/fb6191e7b27c2c9e297f0feda65d54838d6fa2b9))
+* **deps:** update go deps (minor) ([#235](https://github.com/canonical/tenant-service/issues/235)) ([c22e533](https://github.com/canonical/tenant-service/commit/c22e5334751a8d08cdacf293ff80df7af6d425a9))
+* **deps:** update go deps to ec42e8b ([cf385a6](https://github.com/canonical/tenant-service/commit/cf385a69c80aa4ee5fe4baf7f043baab761b8ba5))
+* **deps:** update go deps to ec42e8b ([#242](https://github.com/canonical/tenant-service/issues/242)) ([c20de03](https://github.com/canonical/tenant-service/commit/c20de03c4bae14f9aa0fc7c7da40e10c873fdafe))
+
 ## [0.6.0](https://github.com/canonical/tenant-service/compare/v0.5.0...v0.6.0) (2026-12-03)
 
 
