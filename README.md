@@ -30,18 +30,19 @@ authorization service. To publish them locally:
   and the Ory Hydra OAuth2 client-credentials variables (`SERVICE_TOKEN_URL`, `SERVICE_CLIENT_ID`,
   `SERVICE_CLIENT_SECRET`, and optionally `SERVICE_TOKEN_SCOPES`) and run with `PERMISSIONS_PUBLISHING_MODE=standalone`.
 
-## Minimal Development
+## Small Development Stack
 
 To run the service with its core dependencies only (for example, to develop a frontend against it), run:
 
 ```bash
-make dev-minimal
+make dev-small
 ```
 
 This command will:
 1. Create a development key pair in `docker/jwks/` on the first run, with the [step CLI](https://smallstep.com/docs/step-cli/)
    (its Docker image when `step` is not installed).
-2. Start PostgreSQL, Kratos and an nginx container that serves the public key set on `http://localhost:8090/jwks.json`.
+2. Start PostgreSQL, Kratos and an nginx container that serves the public key set on `http://localhost:8090/jwks.json`,
+   from `docker-compose.small.yml`.
 3. Build the service, run the migrations and serve HTTP on `localhost:8000` and gRPC on `localhost:50051`.
 
 Authentication is on: the service verifies the signature, the expiry and the issuer of every token against that key set.
@@ -58,8 +59,8 @@ an hour (`TTL` in seconds to change it).
 
 Every RPC works, including invitations, provisioning, members' emails, lookups by email and the sign-in service. Kratos
 calls the registration and login webhooks as in `make dev`. The stack has no Login UI or Hydra, so browser flows
-(accepting an invitation, signing in) and the token hook need `make dev`; Kratos's API flows work without them. The database is recreated on each
-run; the key pair is kept.
+(accepting an invitation, signing in) and the token hook need `make dev`; Kratos's API flows work without them.
+The database is recreated on each run; the key pair is kept.
 
 ## Kubernetes Development
 

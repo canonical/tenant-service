@@ -1,0 +1,63 @@
+# The core dependencies of the service, for `make dev-small`: Postgres, Kratos,
+# and the public key set of a development key pair to verify tokens.
+# start-small.sh creates the key pair; dev-token.sh signs tokens with it.
+name: tenant-service-small
+
+services:
+  postgres:
+    image: postgres
+    ports:
+      - 5432:5432
+    volumes:
+      - ./docker/postgres/init-database.sql:/docker-entrypoint-initdb.d/init-database.sql
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+  kratos-migrate:
+    image: ghcr.io/canonical/kratos:26.2.0
+    environment:
+      - DSN=postgres://kratos:kratos@postgres:5432/kratos?sslmode=disable
+    volumes:
+      - type: bind
+        source: ./docker/kratos
+        target: /etc/config/kratos
+    command: exec kratos -c /etc/config/kratos/kratos.yml migrate sql -e --yes
+    depends_on:
+      postgres:
+        condition: service_healthy
+  kratos:
+    image: ghcr.io/canonical/kratos:26.2.0
+    environment:
+      - DSN=postgres://kratos:kratos@postgres:5432/kratos?sslmode=disable
+      # docker/kratos/kratos.yml does not start without a client for its GitHub
+      # provider. Signing in with GitHub is not part of this stack.
+      - SELFSERVICE_METHODS_OIDC_CONFIG_PROVIDERS_0_CLIENT_ID=unused
+      - SELFSERVICE_METHODS_OIDC_CONFIG_PROVIDERS_0_CLIENT_SECRET=unused
+    command: exec kratos serve -c /etc/config/kratos/kratos.yml --dev
+    volumes:
+      - type: bind
+        source: ./docker/kratos
+        target: /etc/config/kratos
+    ports:
+      - '4433:4433' # public
+      - '4434:4434' # admin
+    # The webhooks of docker/kratos/kratos.yml call the service on the host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      kratos-migrate:
+        condition: service_completed_successfully
+  jwks:
+    image: nginx:alpine
+    volumes:
+      - type: bind
+        source: ./docker/jwks/jwks.json
+        target: /usr/share/nginx/html/jwks.json
+        read_only: true
+    ports:
+      - "8090:80"

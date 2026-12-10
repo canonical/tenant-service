@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Prints a token for EMAIL, signed with the development key of start-minimal.sh.
+# Prints a token for EMAIL, signed with the development key of start-small.sh.
 # An address without an account is registered through Kratos first, with
 # PASSWORD, so the registration webhook creates its personal tenant.
 #
@@ -28,7 +28,7 @@ step_cli () {
 }
 
 if [ ! -f "$KEYS_DIR/private.json" ]; then
-  echo "No development key in $KEYS_DIR: run make dev-minimal first" >&2
+  echo "No development key in $KEYS_DIR: run make dev-small first" >&2
   exit 1
 fi
 
