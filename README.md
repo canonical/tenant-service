@@ -42,7 +42,8 @@ This command will:
 1. Create a development key pair in `docker/jwks/` on the first run, with the [step CLI](https://smallstep.com/docs/step-cli/)
    (its Docker image when `step` is not installed).
 2. Start PostgreSQL, Kratos and an nginx container that serves the public key set on `http://localhost:8090/jwks.json`,
-   from `docker-compose.small.yml`.
+   from `docker-compose.small.yml`. `make dev` runs the same PostgreSQL and Kratos: `docker-compose.dev.yml` extends
+   their services and adds the rest of the stack.
 3. Build the service, run the migrations and serve HTTP on `localhost:8000` and gRPC on `localhost:50051`.
 
 Authentication is on: the service verifies the signature, the expiry and the issuer of every token against that key set.
