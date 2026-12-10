@@ -298,21 +298,5 @@ services:
       - intranet
     labels:
       - "traefik.enable=false"
-  # The public key set of the development key pair, for `make dev-minimal`.
-  # start-minimal.sh creates the key pair; dev-token.sh signs tokens with it.
-  jwks:
-    image: nginx:alpine
-    profiles: ["minimal"]
-    volumes:
-      - type: bind
-        source: ./docker/jwks/jwks.json
-        target: /usr/share/nginx/html/jwks.json
-        read_only: true
-    ports:
-      - "8090:80"
-    networks:
-      - intranet
-    labels:
-      - "traefik.enable=false"
 networks:
   intranet:

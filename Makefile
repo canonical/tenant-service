@@ -61,9 +61,9 @@ dev:
 	./start.sh
 .PHONY: dev
 
-dev-minimal:
-	./start-minimal.sh
-.PHONY: dev-minimal
+dev-small:
+	./start-small.sh
+.PHONY: dev-small
 
 dev-token:
 	@./dev-token.sh

@@ -6,7 +6,7 @@
 set -e
 
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
-COMPOSE=(docker compose -f "$SCRIPT_DIR/docker-compose.dev.yml" --profile minimal)
+COMPOSE=(docker compose -f "$SCRIPT_DIR/docker-compose.small.yml")
 KEYS_DIR="$SCRIPT_DIR/docker/jwks"
 
 cleanup () {
@@ -39,7 +39,7 @@ make build &
 BUILD_PID=$!
 
 echo "Starting Postgres, Kratos and the key set..."
-"${COMPOSE[@]}" up -d --wait postgres kratos jwks 2>&1 | grep -E "(Creating|Starting|Waiting|Healthy|Error|error)" || true
+"${COMPOSE[@]}" up -d --wait 2>&1 | grep -E "(Creating|Starting|Waiting|Healthy|Error|error)" || true
 
 echo "Waiting for Kratos..."
 for _ in $(seq 1 60); do
@@ -70,7 +70,7 @@ echo "Running database migrations..."
 cat <<EOF
 
 ===============================================
-Minimal stack: Postgres, Kratos and a static key set.
+Small stack: Postgres, Kratos and a static key set.
 HTTP:         http://localhost:$PORT
 gRPC:         localhost:$GRPC_PORT
 Kratos:       http://localhost:4433 (public), http://localhost:4434 (admin)
