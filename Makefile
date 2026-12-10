@@ -61,6 +61,10 @@ dev:
 	./start.sh
 .PHONY: dev
 
+dev-standalone:
+	./start-standalone.sh
+.PHONY: dev-standalone
+
 dev-k8s:
 	$(MICROK8S_REGISTRY_FLAG) $(SKAFFOLD) run --port-forward
 .PHONY: dev-k8s
