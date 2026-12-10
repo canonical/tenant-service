@@ -60,7 +60,7 @@ The service is configured using environment variables.
 | `OTEL_GRPC_ENDPOINT` | OpenTelemetry gRPC Collector Endpoint | | No |
 | `OTEL_HTTP_ENDPOINT` | OpenTelemetry HTTP Collector Endpoint | | No |
 | `TRACING_ENABLED` | Enable OpenTelemetry Tracing | `true` | No |
-| `KRATOS_ADMIN_URL` | Ory Kratos Admin API URL | | Yes |
+| `KRATOS_ADMIN_URL` | Ory Kratos Admin API URL. Unset, calls that need an identity (invitations, provisioning, email lookups, sign-in) return `Unimplemented` (HTTP 501) | | No |
 | `INVITATION_LIFETIME` | Duration an invitation remains valid; must be positive | `24h` | No |
 | `LOG_LEVEL` | Logging Level; admin-action records are written at `info` | `error` | No |
 | `DEBUG` | Enable Debug Mode | `false` | No |

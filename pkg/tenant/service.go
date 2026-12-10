@@ -113,7 +113,7 @@ func (s *Service) InviteMember(ctx context.Context, tenantID, email string) (*ty
 			"tenant_id", tenantID,
 			"email", email,
 		)
-		return nil, fmt.Errorf("failed to check identity")
+		return nil, fmt.Errorf("failed to check identity: %w", err)
 	}
 
 	tenant, err := s.getTenant(ctx, span, tenantID)

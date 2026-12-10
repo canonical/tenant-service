@@ -6,6 +6,7 @@ package tenant
 import (
 	"errors"
 
+	"github.com/canonical/tenant-service/internal/kratos"
 	"github.com/canonical/tenant-service/internal/logging"
 	"github.com/canonical/tenant-service/internal/storage"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -69,6 +70,8 @@ func toStatus(err error, fallback string) error {
 			return status.Error(codes.Aborted, fallback+": the resource is being changed, try again")
 		case storage.IsStatementTimeout(err):
 			return status.Error(codes.Unavailable, fallback+": the database took too long")
+		case errors.Is(err, kratos.ErrDisabled):
+			return status.Error(codes.Unimplemented, fallback+": identity management is disabled in this deployment")
 		}
 		return status.Error(codes.Internal, fallback)
 	}
