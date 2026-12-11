@@ -51,6 +51,7 @@ type EnvSpec struct {
 	AuthenticationEnabled         bool   `envconfig:"authentication_enabled" default:"true"`
 	AuthenticationIssuer          string `envconfig:"authentication_issuer"`
 	AuthenticationJwksURL         string `envconfig:"authentication_jwks_url"`
+	AuthenticationHTTPJwksURL     string `envconfig:"authentication_http_jwks_url"`
 	AuthenticationAllowedSubjects string `envconfig:"authentication_allowed_subjects"`
 	AuthenticationRequiredScope   string `envconfig:"authentication_required_scope"`
 }

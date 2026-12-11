@@ -90,12 +90,19 @@ The service is configured using environment variables.
 | `AUTHENTICATION_ENABLED` | Enable JWT Authentication | `true` | No |
 | `AUTHENTICATION_ISSUER` | OIDC Issuer URL | | No |
 | `AUTHENTICATION_JWKS_URL` | Manual JWKS URL (optional) | | No |
+| `AUTHENTICATION_HTTP_JWKS_URL` | JWKS URL for the HTTP API, for example of the Secure Token Service behind the gateway. When set and authentication is enabled, the HTTP API accepts only the tokens that these keys signed, without a check of the issuer, the allowed subjects or the required scope, also from the CLI's `--http-endpoint`; the gRPC API keeps the tokens of `AUTHENTICATION_ISSUER` | | No |
 | `AUTHENTICATION_ALLOWED_SUBJECTS` | Comma-separated allowed subjects | | No |
 | `AUTHENTICATION_REQUIRED_SCOPE` | Required scope claim | | No |
 
 ## Authentication
 
 The service supports JWT-based authentication using OIDC. By default, it is enabled.
+
+With `AUTHENTICATION_HTTP_JWKS_URL`, the HTTP API does not check the issuer, the allowed subjects or the
+required scope: the gateway authorizes each request. Only the gateway must send API requests to the HTTP
+port (`PORT`), which also serves the webhooks of Kratos and Hydra, the health checks and the metrics.
+`AUTHENTICATION_ISSUER` is still required when authentication is enabled, also if only the HTTP API is
+used. With `AUTHENTICATION_ENABLED=false`, `AUTHENTICATION_HTTP_JWKS_URL` has no effect.
 
 ### Generating Tokens for Development
 
