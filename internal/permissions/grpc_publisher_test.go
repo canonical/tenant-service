@@ -516,3 +516,37 @@ func TestGRPCPublisher_ZeroValueSafe(t *testing.T) {
 		require.NoError(t, zero.Close())
 	})
 }
+
+func TestGRPCPublisher_Send(t *testing.T) {
+	t.Run("sends every envelope and waits for each", func(t *testing.T) {
+		client := &mockIngestionClient{}
+		pub := NewGRPCPublisherWithClient(client, 5*time.Second, "", nil, newRecordingMonitor())
+		defer pub.Close()
+
+		require.NoError(t, pub.Send(context.Background(), buildOps(150, "t1")...))
+		calls := client.getCalls()
+		require.Len(t, calls, 2)
+		assert.Len(t, calls[0].Operations, 100)
+		assert.Len(t, calls[1].Operations, 50)
+	})
+
+	t.Run("stops at the first error", func(t *testing.T) {
+		attempts := 0
+		client := &mockIngestionClient{callFunc: func(context.Context, *v1.PermissionUpdateEnvelope) error {
+			attempts++
+			return status.Error(codes.PermissionDenied, "denied")
+		}}
+		pub := NewGRPCPublisherWithClient(client, 5*time.Second, "", nil, newRecordingMonitor())
+		defer pub.Close()
+
+		require.Error(t, pub.Send(context.Background(), buildOps(150, "t1")...))
+		assert.Equal(t, 1, attempts)
+	})
+}
+
+func TestPlatformAdminPermissionOp(t *testing.T) {
+	op := PlatformAdminPermissionOp(v1.PermissionOp_PERMISSION_OP_WRITE, "7E1C0D4A-0000-4000-8000-000000000001")
+	assert.Equal(t, "role:admin#assignee", op.Subject)
+	assert.Equal(t, RelationCanDelete, op.Relation)
+	assert.Equal(t, "tenant:7e1c0d4a-0000-4000-8000-000000000001", op.Object)
+}

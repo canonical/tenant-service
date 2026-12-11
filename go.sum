@@ -28,8 +28,8 @@ github.com/brianvoe/gofakeit/v6 v6.28.0 h1:Xib46XXuQfmlLS2EXRuJpqcw8St6qSZz75OUo
 github.com/brianvoe/gofakeit/v6 v6.28.0/go.mod h1:Xj58BMSnFqcn/fAQeSK+/PLtC5kSb7FJIq4JyGa8vEs=
 github.com/canonical/authorization-service v1.0.1-0.20261202214144-8312fdd42af8 h1:1QvnfZHIGdbsX3ITmGU39/wnSY4viuSxC04l1/YheOY=
 github.com/canonical/authorization-service v1.0.1-0.20261202214144-8312fdd42af8/go.mod h1:lJPG6ppDzQllia/b5Cdt9QQNNJ4F9YfdY5nxzj6Mr6Y=
-github.com/canonical/identity-platform-api v0.0.0-20261118120358-db9a1a737e97 h1:DyXLM0/brb3wJfPLETdq7LiFqaZmuLxa973FRfEJgdM=
-github.com/canonical/identity-platform-api v0.0.0-20261118120358-db9a1a737e97/go.mod h1:xYUYXBF2qUwdvimZPIQzjE4ExVEpoYQCoFDWpR2RkRo=
+github.com/canonical/identity-platform-api v0.0.0-20261210104903-2cff0c63ecb1 h1:2+UThK03UPwnlNl4rt5Mf/74CWq895AtkikM0FQZpGA=
+github.com/canonical/identity-platform-api v0.0.0-20261210104903-2cff0c63ecb1/go.mod h1:xYUYXBF2qUwdvimZPIQzjE4ExVEpoYQCoFDWpR2RkRo=
 github.com/cenkalti/backoff/v4 v4.3.0 h1:MyRJ/UdXutAwSAT+s3wNd7MfTIcy71VQueUuFK343L8=
 github.com/cenkalti/backoff/v4 v4.3.0/go.mod h1:Y3VNntkOUPxTVeUxJ/G5vcM//AlwfmyYozVcomhLiZE=
 github.com/cenkalti/backoff/v7 v7.0.3 h1:oJlXCmDgfNcGYViwioz1cZ1kHebejP4OLfJ/gqMQVWA=

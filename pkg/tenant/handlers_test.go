@@ -312,18 +312,18 @@ func TestHandler_CreateTenant(t *testing.T) {
 		wantCode   codes.Code
 	}{
 		{
-			name:    "success",
-			request: &v0.CreateTenantRequest{Name: "Test Tenant"},
+			name:    "success with no member",
+			request: &v0.CreateTenantRequest{Name: "Test Tenant", SkipMembership: true},
 			setupMocks: func(mockSvc *MockServiceInterface, mockLogger *MockLoggerInterface) {
-				mockSvc.EXPECT().CreateTenant(gomock.Any(), "Test Tenant").Return(tenant, nil)
+				mockSvc.EXPECT().CreateTenant(gomock.Any(), "Test Tenant", "").Return(tenant, nil)
 			},
 			wantErr: false,
 		},
 		{
 			name:    "service error",
-			request: &v0.CreateTenantRequest{Name: "Test Tenant"},
+			request: &v0.CreateTenantRequest{Name: "Test Tenant", SkipMembership: true},
 			setupMocks: func(mockSvc *MockServiceInterface, mockLogger *MockLoggerInterface) {
-				mockSvc.EXPECT().CreateTenant(gomock.Any(), "Test Tenant").Return(nil, errors.New("service error"))
+				mockSvc.EXPECT().CreateTenant(gomock.Any(), "Test Tenant", "").Return(nil, errors.New("service error"))
 			},
 			wantErr:  true,
 			wantCode: codes.Internal,
@@ -1238,4 +1238,44 @@ func TestHandler_InviteMember_Rules(t *testing.T) {
 			t.Fatalf("got %+v, %v", resp, err)
 		}
 	})
+}
+
+func TestHandler_CreateTenant_Caller(t *testing.T) {
+	userID := "22222222-2222-2222-2222-222222222222"
+
+	user := authentication.WithUserID(context.Background(), userID)
+	tests := []struct {
+		name     string
+		ctx      context.Context
+		callsSvc bool
+		admin    string
+		wantCode codes.Code
+	}{
+		{name: "the caller becomes the admin", ctx: user, callsSvc: true, admin: userID, wantCode: codes.OK},
+		{name: "a user's token from a client", ctx: authentication.WithClientID(user, "portal"), callsSvc: true, admin: userID, wantCode: codes.OK},
+		{name: "a client's token: no admin", ctx: authentication.WithClientID(user, userID), callsSvc: true, wantCode: codes.OK},
+		{name: "no caller", ctx: context.Background(), wantCode: codes.Unauthenticated},
+		{name: "a subject that is not a UUID", ctx: authentication.WithUserID(context.Background(), "user@example.com"), wantCode: codes.InvalidArgument},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			mockSvc := NewMockServiceInterface(ctrl)
+			mockTracer := NewMockTracingInterface(ctrl)
+			mockLogger := NewMockLoggerInterface(ctrl)
+			setupLoggerMock(ctrl, mockLogger)
+
+			h := NewHandler(mockSvc, testValidator, mockTracer, NewMockMonitorInterface(ctrl), mockLogger)
+			mockTracer.EXPECT().Start(gomock.Any(), "tenant.Handler.CreateTenant").Return(tt.ctx, trace.SpanFromContext(tt.ctx))
+			if tt.callsSvc {
+				mockSvc.EXPECT().CreateTenant(gomock.Any(), "Hooli", tt.admin).Return(&types.Tenant{ID: "t", Name: "Hooli"}, nil)
+			}
+
+			_, err := h.CreateTenant(tt.ctx, &v0.CreateTenantRequest{Name: "Hooli"})
+			if got := status.Code(err); got != tt.wantCode {
+				t.Fatalf("code %v, want %v (err %v)", got, tt.wantCode, err)
+			}
+		})
+	}
 }

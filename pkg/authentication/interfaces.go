@@ -16,6 +16,6 @@ type ProviderInterface interface {
 
 type TokenVerifierInterface interface {
 	// VerifyToken verifies a raw JWT string and validates authorization claims
-	// Returns the subject (user ID) if the token is valid and authorized, otherwise an error
-	VerifyToken(ctx context.Context, rawToken string) (string, error)
+	// Returns the caller if the token is valid and authorized, otherwise an error
+	VerifyToken(ctx context.Context, rawToken string) (*Caller, error)
 }

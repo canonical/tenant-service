@@ -139,9 +139,9 @@ func TestJWTVerifier_STS_TokenVerification(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		sub, err := verifier.VerifyToken(ctx, token)
+		caller, err := verifier.VerifyToken(ctx, token)
 		require.NoError(t, err)
-		assert.Equal(t, "user-sts-456", sub)
+		assert.Equal(t, "user-sts-456", caller.ID)
 	})
 
 	t.Run("STS token rejected when issuer does not match", func(t *testing.T) {
@@ -203,9 +203,9 @@ func TestJWTVerifier_STS_TokenVerification(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		sub, err := verifier.VerifyToken(ctx, token)
+		caller, err := verifier.VerifyToken(ctx, token)
 		require.NoError(t, err)
-		assert.Equal(t, "user-sts-456", sub)
+		assert.Equal(t, "user-sts-456", caller.ID)
 	})
 
 	t.Run("Token rejected when allowedSubjects does not match", func(t *testing.T) {
@@ -244,8 +244,27 @@ func TestJWTVerifier_STS_TokenVerification(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		sub, err := verifier.VerifyToken(ctx, token)
+		caller, err := verifier.VerifyToken(ctx, token)
 		require.NoError(t, err)
-		assert.Equal(t, "user-scope", sub)
+		assert.Equal(t, "user-scope", caller.ID)
+	})
+
+	t.Run("Token's client_id reaches the caller", func(t *testing.T) {
+		ctrl, mockTracer, mockMonitor, mockLogger := setupMocks(t)
+		defer ctrl.Finish()
+
+		verifier := NewJWTVerifierDirect(idTokenVerifier, nil, "", mockTracer, mockMonitor, mockLogger)
+
+		token, err := signTestJWT(privKey, "sts-key-1", map[string]interface{}{
+			"iss":       "https://sts.example.com",
+			"sub":       "client-1",
+			"client_id": "client-1",
+			"exp":       time.Now().Add(1 * time.Hour).Unix(),
+		})
+		require.NoError(t, err)
+
+		caller, err := verifier.VerifyToken(ctx, token)
+		require.NoError(t, err)
+		assert.Equal(t, &Caller{ID: "client-1", ClientID: "client-1"}, caller)
 	})
 }

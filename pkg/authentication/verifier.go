@@ -26,55 +26,57 @@ type JWTVerifier struct {
 	logger  logging.LoggerInterface
 }
 
-func (v *JWTVerifier) VerifyToken(ctx context.Context, rawToken string) (string, error) {
+func (v *JWTVerifier) VerifyToken(ctx context.Context, rawToken string) (*Caller, error) {
 	ctx, span := v.tracer.Start(ctx, "authentication.JWTVerifier.VerifyToken")
 	defer span.End()
 
 	token, err := v.verifier.Verify(ctx, rawToken)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	var claims struct {
-		Subject string   `json:"sub"`
-		Scope   string   `json:"scope"`
-		Scopes  []string `json:"scp"`
+		Subject  string   `json:"sub"`
+		ClientID string   `json:"client_id"`
+		Scope    string   `json:"scope"`
+		Scopes   []string `json:"scp"`
 	}
 
 	if err := token.Claims(&claims); err != nil {
 		v.logger.Debugf("Failed to extract claims: %v", err)
-		return "", err
+		return nil, err
 	}
 
 	if claims.Subject == "" {
 		v.logger.Debugf("Token missing subject claim")
 		v.logger.Security().AuthzFailure("", "jwt_api_access")
-		return "", fmt.Errorf("unauthorized: token missing subject claim")
+		return nil, fmt.Errorf("unauthorized: token missing subject claim")
 	}
+	caller := &Caller{ID: claims.Subject, ClientID: claims.ClientID}
 
 	if len(v.allowedSubjects) > 0 && slices.Contains(v.allowedSubjects, claims.Subject) {
-		return claims.Subject, nil
+		return caller, nil
 	}
 
 	if v.requiredScope != "" {
 		if claims.Scope != "" {
 			scopes := strings.Fields(claims.Scope)
 			if slices.Contains(scopes, v.requiredScope) {
-				return claims.Subject, nil
+				return caller, nil
 			}
 		}
 		if slices.Contains(claims.Scopes, v.requiredScope) {
-			return claims.Subject, nil
+			return caller, nil
 		}
 	}
 
 	if len(v.allowedSubjects) == 0 && v.requiredScope == "" {
 		// When no subject/scope policy is configured, accept any validly signed token with a subject
-		return claims.Subject, nil
+		return caller, nil
 	}
 
 	v.logger.Security().AuthzFailure(claims.Subject, "jwt_api_access")
-	return "", fmt.Errorf("unauthorized: missing required scope or subject not allowed")
+	return nil, fmt.Errorf("unauthorized: missing required scope or subject not allowed")
 }
 
 func NewJWTVerifier(

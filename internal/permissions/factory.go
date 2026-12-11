@@ -78,33 +78,65 @@ func NewPublisher(
 		logger.Info("Kafka permissions publisher is enabled (platform mode)")
 		return publisher, nil
 	case "standalone":
-		creds := grpcutil.Credentials{
-			TokenURL:     cfg.AuthorizationService.TokenURL,
-			ClientID:     cfg.AuthorizationService.ClientID,
-			ClientSecret: cfg.AuthorizationService.ClientSecret,
-			Scopes:       cfg.AuthorizationService.TokenScopes,
-		}
-		publisher, err := NewGRPCPublisher(
-			cfg.AuthorizationService.GRPCAddress,
-			creds,
-			cfg.AuthorizationService.TLSEnabled,
-			cfg.AuthorizationService.GRPCTimeout,
-			cfg.AuthorizationService.GRPCWorkers,
-			defaultServiceName,
-			logger,
-			monitor,
-		)
+		publisher, err := newStandalonePublisher(cfg, logger, monitor)
 		if err != nil {
-			return nil, fmt.Errorf("invalid standalone permissions configuration: %w", err)
-		}
-		if !cfg.AuthorizationService.TLSEnabled {
-			logger.Warn("Authorization Service gRPC TLS is disabled; OAuth2 bearer tokens will be sent in plaintext")
+			return nil, err
 		}
 		logger.Info("gRPC permissions publisher is enabled (standalone mode)")
 		return publisher, nil
 	default:
 		return nil, fmt.Errorf("invalid permissions publishing mode %q: expected noop, platform, or standalone", cfg.Mode)
 	}
+}
+
+// NewSender constructs the Sender of standalone mode, the only mode that learns
+// whether the authorization service accepted an update.
+func NewSender(
+	cfg config.PermissionsConfig,
+	logger logging.LoggerInterface,
+	monitor monitoring.MonitorInterface,
+) (Sender, error) {
+	if cfg.Mode != "standalone" {
+		return nil, fmt.Errorf("permissions publishing mode %q cannot send synchronously: expected standalone", cfg.Mode)
+	}
+	if logger == nil {
+		logger = logging.NewNoopLogger()
+	}
+	publisher, err := newStandalonePublisher(cfg, logger, monitor)
+	if err != nil {
+		return nil, err
+	}
+	return publisher, nil
+}
+
+func newStandalonePublisher(
+	cfg config.PermissionsConfig,
+	logger logging.LoggerInterface,
+	monitor monitoring.MonitorInterface,
+) (*GRPCPublisher, error) {
+	creds := grpcutil.Credentials{
+		TokenURL:     cfg.AuthorizationService.TokenURL,
+		ClientID:     cfg.AuthorizationService.ClientID,
+		ClientSecret: cfg.AuthorizationService.ClientSecret,
+		Scopes:       cfg.AuthorizationService.TokenScopes,
+	}
+	publisher, err := NewGRPCPublisher(
+		cfg.AuthorizationService.GRPCAddress,
+		creds,
+		cfg.AuthorizationService.TLSEnabled,
+		cfg.AuthorizationService.GRPCTimeout,
+		cfg.AuthorizationService.GRPCWorkers,
+		defaultServiceName,
+		logger,
+		monitor,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("invalid standalone permissions configuration: %w", err)
+	}
+	if !cfg.AuthorizationService.TLSEnabled {
+		logger.Warn("Authorization Service gRPC TLS is disabled; OAuth2 bearer tokens will be sent in plaintext")
+	}
+	return publisher, nil
 }
 
 type eventRecorder struct {
@@ -173,6 +205,19 @@ func TenantPermissionOp(op v1.PermissionOp, identityID, relation, tenantID strin
 		Op:       op,
 		Subject:  "user:" + strings.ToLower(identityID),
 		Relation: relation,
+		Object:   "tenant:" + strings.ToLower(tenantID),
+	}
+}
+
+// platformAdmins is the subject of every platform admin: the assignees of role:admin.
+const platformAdmins = "role:admin#assignee"
+
+// PlatformAdminPermissionOp builds the can_delete operation of the platform admins on a tenant.
+func PlatformAdminPermissionOp(op v1.PermissionOp, tenantID string) *v1.PermissionOperation {
+	return &v1.PermissionOperation{
+		Op:       op,
+		Subject:  platformAdmins,
+		Relation: RelationCanDelete,
 		Object:   "tenant:" + strings.ToLower(tenantID),
 	}
 }
