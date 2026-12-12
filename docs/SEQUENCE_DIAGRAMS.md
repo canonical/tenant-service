@@ -53,7 +53,7 @@ sequenceDiagram
     WebhookSvc->>DB: INSERT INTO memberships<br/>(tenant_id, kratos_identity_id)
     DB-->>WebhookSvc: membership row created
 
-    WebhookSvc->>FGA: WriteTuple<br/>(user:{identityID}, can_delete, tenant:{tenantID})
+    WebhookSvc->>FGA: WriteTuple<br/>(user:{identityID}, can_delete, tenant:{tenantID})<br/>(role:admin#assignee, can_delete, tenant:{tenantID})
     FGA-->>WebhookSvc: OK
 
     WebhookSvc-->>MW: nil (success)
@@ -385,7 +385,7 @@ sequenceDiagram
         Svc->>DB: DELETE FROM tenant_invitations<br/>(tenant_id, email)
 
         Svc->>FGA: WriteTuple(user:{identityID}, can_view, tenant:{tenantId})
-        Note over Svc,FGA: Elevated permissions (can_edit, can_delete) are granted<br/>through the authorization service API, not the tenant service
+        Note over Svc,FGA: An invited member gets can_view only
         FGA-->>Svc: OK
 
         Svc-->>Handler: Invitation{Link, Code}
@@ -454,12 +454,13 @@ sequenceDiagram
 
 ## Flow 5 — Enterprise Onboarding (2-step Admin)
 
-An internal admin bootstraps a new enterprise tenant. This is a **one-time setup flow**: it
-solves the bootstrap problem where no owner exists yet and therefore nobody can call
-`InviteMember` (Flow 4). `ProvisionUser` adds the first member with `can_view`; the platform
-admin then grants that member `can_delete` through the authorization service API. All
-subsequent membership changes should go through `InviteMember`. `ProvisionUser` is restricted to the
-internal network and does not require the caller to hold any per-tenant relation in OpenFGA.
+An internal admin bootstraps a new enterprise tenant. The platform admin creates the tenant with
+`skip_membership`, so as not to become its member, and `ProvisionUser` adds the first member with
+`can_view`. No operation makes the member a tenant admin, so only platform admins, who hold
+`can_delete` on every tenant, manage the tenant and invite more members (Flow 4). For a tenant with
+a tenant admin, a user of the customer creates the tenant with `CreateTenant` instead, and becomes
+its admin. `ProvisionUser` is restricted to the internal network and does not require the caller to
+hold any per-tenant relation in OpenFGA.
 
 **Caller:** Internal Admin (internal network only)
 **Systems:** Admin → Tenant API → PostgreSQL → Kratos Admin → OpenFGA
@@ -481,16 +482,17 @@ sequenceDiagram
 
     Note over Admin,GW: Step 1 — Create the Tenant resource
 
-    Admin->>GW: POST /api/v0/tenants<br/>{name: "Acme Corp"}<br/>Authorization: Bearer <token>
+    Admin->>GW: POST /api/v0/tenants<br/>{name: "Acme Corp", skip_membership: true}<br/>Authorization: Bearer <token>
     GW->>AuthMW: Validate JWT → extract userID
     AuthMW-->>GW: Proceed
     GW->>MW: Begin DB transaction
 
     MW->>Handler: CreateTenant(ctx, req)
     Handler->>Handler: Validate name non-empty
-    Handler->>Svc: CreateTenant(ctx, "Acme Corp")
+    Handler->>Svc: CreateTenant(ctx, "Acme Corp", no admin)
     Svc->>DB: INSERT INTO tenants<br/>(id=uuid_v7, name="Acme Corp", enabled=true)
     DB-->>Svc: tenant{id: "t-100", name, created_at, enabled=true}
+    Svc->>FGA: WriteTuple(role:admin#assignee, can_delete, tenant:t-100)
     Svc-->>Handler: tenant
     Handler-->>GW: CreateTenantResponse{tenant}
     MW->>DB: COMMIT
@@ -528,9 +530,6 @@ sequenceDiagram
     Handler-->>GW: ProvisionUserResponse{status: "provisioned", link, code}
     MW->>DB: COMMIT
     GW-->>Admin: 200 OK {status: "provisioned", link, code}
-
-    Note over Admin,GW: Step 3 — Grant ownership via the authorization service API
-    Note over Admin: Grant user:{identityID} can_delete on tenant:t-100
 ```
 
 ### Invite vs Provision — when to use which
@@ -543,7 +542,7 @@ adds the membership at once. The difference is **who can call them** and **when*
 | | Flow 4 — Invite Member | Flow 5 — Provision User |
 |---|---|---|
 | **Caller** | Tenant Owner (public internet) | Internal Admin (internal network only) |
-| **Pre-condition** | Tenant must already have an owner | No ownership pre-condition — this adds the first member, who is then granted ownership via the authorization service |
+| **Pre-condition** | The caller is a tenant admin or a platform admin | No ownership pre-condition — this adds the first member, with `can_view` only |
 | **Authorisation** | OpenFGA ownership check required | Network boundary enforces access; no per-tenant check |
 | **Idempotency** | Safe — inviting a member changes nothing, inviting again renews a pending invitation | Not safe — fails with `ALREADY_EXISTS` for a member |
 | **Use case** | Growing an existing team | One-time bootstrap of a new enterprise tenant |

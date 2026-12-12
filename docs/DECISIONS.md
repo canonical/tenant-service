@@ -2,8 +2,8 @@
 
 ## 1. Multiple Owners
 We decided to support multiple owners per tenant to allow shared administrative responsibilities without account sharing.
-- **API Impact**: `UpdateTenant` accepts a list of `owner_ids`.
-- **Behavior**: The update operation is a "sync" (replace all existing owners with the provided list).
+- **API Impact**: None yet. The system stores no owners: a tenant admin has `can_delete` on the tenant.
+- **Behavior**: The caller of `CreateTenant` is its admin, unless the request sets `skip_membership` or the caller is a client. No operation makes a second user an admin yet. Platform admins have `can_delete` on every tenant.
 
 ## 2. Tenant Activation
 Tenants are created enabled, through the Admin API and at self-service registration alike.
