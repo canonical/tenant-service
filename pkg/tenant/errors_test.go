@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/canonical/tenant-service/internal/kratos"
 	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
@@ -42,6 +43,7 @@ func TestToStatus(t *testing.T) {
 		{errors.New("db exploded at 10.0.0.3"), codes.Internal, ""},
 		{fmt.Errorf("failed to write: %w", &pgconn.PgError{Code: "55P03"}), codes.Aborted, ""},
 		{fmt.Errorf("failed to read: %w", &pgconn.PgError{Code: "57014"}), codes.Unavailable, ""},
+		{fmt.Errorf("failed to look up identity: %w", kratos.ErrDisabled), codes.Unimplemented, ""},
 	}
 	for _, tc := range testCases {
 		err := toStatus(tc.err, "failed")

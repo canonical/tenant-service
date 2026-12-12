@@ -132,12 +132,18 @@ func serve() error {
 		jwtVerifier = authentication.NewNoopVerifier()
 	}
 
-	kratosClient := kratos.NewClient(
-		specs.KratosAdminURL,
-		tracer,
-		monitor,
-		logger,
-	)
+	var kratosClient tenant.KratosClientInterface
+	if specs.KratosAdminURL != "" {
+		kratosClient = kratos.NewClient(
+			specs.KratosAdminURL,
+			tracer,
+			monitor,
+			logger,
+		)
+	} else {
+		logger.Warn("WARNING: KRATOS_ADMIN_URL is not set — identity management is DISABLED: invitations, provisioning, email lookups and sign-in calls will fail with Unimplemented")
+		kratosClient = kratos.NewDisabledClient()
+	}
 
 	tenantService := tenant.NewService(
 		s,

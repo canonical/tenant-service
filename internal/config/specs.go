@@ -15,7 +15,9 @@ type EnvSpec struct {
 	OtelHTTPEndpoint string `envconfig:"otel_http_endpoint"`
 	TracingEnabled   bool   `envconfig:"tracing_enabled" default:"true"`
 
-	KratosAdminURL string `envconfig:"kratos_admin_url" required:"true"`
+	// KratosAdminURL is optional: unset, the calls that need an identity fail
+	// with Unimplemented, for running the service without Kratos in development.
+	KratosAdminURL string `envconfig:"kratos_admin_url"`
 
 	InvitationLifetime time.Duration `envconfig:"invitation_lifetime" default:"24h"`
 

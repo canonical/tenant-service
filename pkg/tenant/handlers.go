@@ -304,8 +304,7 @@ func (h *Handler) ListTenantUsers(ctx context.Context, req *v0.ListTenantUsersRe
 		if errors.Is(err, storage.ErrInvalidPageToken) {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid page token")
 		}
-		h.logger.Errorw("failed to list tenant users", "tenant_id", req.TenantId, "error", err)
-		return nil, status.Errorf(codes.Internal, "failed to list tenant users: %v", err)
+		return nil, failed(h.logger, err, "failed to list tenant users", "tenant_id", req.TenantId)
 	}
 
 	pbUsers := make([]*v0.TenantUser, len(users))

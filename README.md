@@ -30,6 +30,32 @@ authorization service. To publish them locally:
   and the Ory Hydra OAuth2 client-credentials variables (`SERVICE_TOKEN_URL`, `SERVICE_CLIENT_ID`,
   `SERVICE_CLIENT_SECRET`, and optionally `SERVICE_TOKEN_SCOPES`) and run with `PERMISSIONS_PUBLISHING_MODE=standalone`.
 
+## Standalone Development
+
+To run the service with Postgres only, without Kratos, Hydra or OpenFGA (for example, to develop a frontend against it):
+
+```bash
+make dev-standalone
+```
+
+This command will:
+1. Start PostgreSQL using Docker Compose.
+2. Build the service, run the migrations and serve HTTP on `localhost:8000` and gRPC on `localhost:50051`.
+3. Print the commands to create a user and call the API as that user.
+
+Authentication is disabled (`AUTHENTICATION_ENABLED=false`): the bearer value is the caller's user ID, so
+`Authorization: Bearer <user-id>` acts as that user. Users are created with the registration webhook:
+
+```bash
+curl -X POST http://localhost:8000/api/v0/webhooks/registration \
+  -H "Authorization: secret_api_key" \
+  -d '{"identity_id": "00000000-0000-4000-8000-000000000001", "email": "dev@example.com"}'
+```
+
+`KRATOS_ADMIN_URL` is not set, so the calls that need an identity return `UNIMPLEMENTED` (HTTP 501): invitations,
+provisioning, email lookups, members' emails and the sign-in service. Nothing checks permissions, since that is done
+by the gateway in production, and the database is recreated on each run.
+
 ## Kubernetes Development
 
 To run the full stack in a MicroK8s cluster using Skaffold:
@@ -60,7 +86,7 @@ The service is configured using environment variables.
 | `OTEL_GRPC_ENDPOINT` | OpenTelemetry gRPC Collector Endpoint | | No |
 | `OTEL_HTTP_ENDPOINT` | OpenTelemetry HTTP Collector Endpoint | | No |
 | `TRACING_ENABLED` | Enable OpenTelemetry Tracing | `true` | No |
-| `KRATOS_ADMIN_URL` | Ory Kratos Admin API URL | | Yes |
+| `KRATOS_ADMIN_URL` | Ory Kratos Admin API URL. Unset, calls that need an identity (invitations, provisioning, email lookups, sign-in) return `Unimplemented` (HTTP 501) | | No |
 | `INVITATION_LIFETIME` | Duration an invitation remains valid; must be positive | `24h` | No |
 | `LOG_LEVEL` | Logging Level; admin-action records are written at `info` | `error` | No |
 | `DEBUG` | Enable Debug Mode | `false` | No |
