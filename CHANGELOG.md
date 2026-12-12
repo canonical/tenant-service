@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.2](https://github.com/canonical/tenant-service/compare/v0.6.1...v0.6.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/canonical/authorization-service digest to 39c2245 ([037f094](https://github.com/canonical/tenant-service/commit/037f094c95feaded16cc45da96a8622750e798ce))
+* **deps:** update github.com/canonical/authorization-service digest to 39c2245 ([#252](https://github.com/canonical/tenant-service/issues/252)) ([b385d68](https://github.com/canonical/tenant-service/commit/b385d68fba0d8b491b155ca357b58c75b5242b3f))
+* **deps:** update go deps ([81ad0c8](https://github.com/canonical/tenant-service/commit/81ad0c84ed8fb6fa3a6b42f413d5bfc32d4f9e02))
+* **deps:** update go deps (patch) ([#255](https://github.com/canonical/tenant-service/issues/255)) ([6bf3ec1](https://github.com/canonical/tenant-service/commit/6bf3ec15c8393ed77b5f7eaad831f7df0631f047))
+* **deps:** update golang.org/x/net to v0.64.0 ([ffc9d0f](https://github.com/canonical/tenant-service/commit/ffc9d0f0092ab4a7db2ee3732e16ba1f7ede16e4))
+* **deps:** update golang.org/x/net to v0.64.0 ([#250](https://github.com/canonical/tenant-service/issues/250)) ([d85433c](https://github.com/canonical/tenant-service/commit/d85433c00cc06c527f971b131255450597d69a28))
+
 ## [0.6.1](https://github.com/canonical/tenant-service/compare/v0.6.0...v0.6.1) (2026-12-09)
 
 
