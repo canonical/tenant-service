@@ -5,7 +5,7 @@ go 1.26.6
 require (
 	buf.build/go/protovalidate v1.4.1
 	github.com/Masterminds/squirrel v1.5.4
-	github.com/canonical/authorization-service v1.0.1-0.20261202214144-8312fdd42af8
+	github.com/canonical/authorization-service v1.0.1-0.20261211185926-39c2245f1cfc
 	github.com/canonical/identity-platform-api v0.0.0-20261118120358-db9a1a737e97
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/exaring/otelpgx v0.14.0
@@ -109,10 +109,10 @@ require (
 	go.opentelemetry.io/proto/otlp v1.11.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.60.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect
-	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
