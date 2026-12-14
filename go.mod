@@ -6,7 +6,7 @@ require (
 	buf.build/go/protovalidate v1.4.1
 	github.com/Masterminds/squirrel v1.5.4
 	github.com/canonical/authorization-service v1.0.1-0.20261211185926-39c2245f1cfc
-	github.com/canonical/identity-platform-api v0.0.0-20261118120358-db9a1a737e97
+	github.com/canonical/identity-platform-api v0.0.0-20261214145025-d5bec93aa1bf
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/exaring/otelpgx v0.14.0
 	github.com/go-chi/chi/v5 v5.5.0
@@ -36,14 +36,14 @@ require (
 	go.uber.org/mock v0.6.0
 	go.uber.org/zap v1.28.0
 	golang.org/x/oauth2 v0.38.0
-	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb
+	google.golang.org/genproto/googleapis/api v0.0.0-20261214173527-5f09e1c32006
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261214173527-5f09e1c32006
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 )
 
 require (
-	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2 // indirect
+	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20261204210525-474a40234d2e.2 // indirect
 	cel.dev/cel-go v0.33.2 // indirect
 	cel.dev/expr v0.25.3 // indirect
 	dario.cat/mergo v1.0.2 // indirect
