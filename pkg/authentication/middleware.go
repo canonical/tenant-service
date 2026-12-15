@@ -46,7 +46,7 @@ func (m *Middleware) Authenticate() func(http.Handler) http.Handler {
 				return
 			}
 
-			userID, err := m.verifier.VerifyToken(ctx, token)
+			caller, err := m.verifier.VerifyToken(ctx, token)
 			if err != nil {
 				m.logger.Debugf("JWT verification failed: %v", err)
 				span.RecordError(err)
@@ -56,7 +56,7 @@ func (m *Middleware) Authenticate() func(http.Handler) http.Handler {
 			}
 
 			// Token is valid, inject user ID into context
-			ctx = WithUserID(ctx, userID)
+			ctx = withCaller(ctx, caller)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -127,7 +127,7 @@ func (m *Middleware) authenticateGRPC(ctx context.Context, span trace.Span) (con
 		return ctx, status.Error(codes.Unauthenticated, "authorization token is not a bearer token")
 	}
 
-	userID, err := m.verifier.VerifyToken(ctx, token)
+	caller, err := m.verifier.VerifyToken(ctx, token)
 	if err != nil {
 		m.logger.Debugf("gRPC JWT verification failed: %v", err)
 		span.RecordError(err)
@@ -135,7 +135,7 @@ func (m *Middleware) authenticateGRPC(ctx context.Context, span trace.Span) (con
 		return ctx, status.Error(codes.Unauthenticated, "invalid token")
 	}
 
-	return WithUserID(ctx, userID), nil
+	return withCaller(ctx, caller), nil
 }
 
 // authedServerStream wraps grpc.ServerStream to propagate the authenticated context.

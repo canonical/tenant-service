@@ -49,6 +49,10 @@ type TenantServiceUpdateTenantBody struct {
 // TenantCreateTenantRequest defines model for tenantCreateTenantRequest.
 type TenantCreateTenantRequest struct {
 	Name *string `json:"name,omitempty"`
+
+	// SkipMembership If set, the caller does not become a member and admin of the tenant. A
+	// client's token, whose client_id is equal to its sub, makes no member.
+	SkipMembership *bool `json:"skip_membership,omitempty"`
 }
 
 // TenantCreateTenantResponse defines model for tenantCreateTenantResponse.
