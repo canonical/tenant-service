@@ -49,3 +49,26 @@ func NewJWTAuthenticator(
 
 	return verifier, nil
 }
+
+// NewHTTPAuthenticator returns the verifier of the HTTP API: the key set of
+// httpJwksURL, or grpcVerifier when httpJwksURL is empty.
+func NewHTTPAuthenticator(
+	ctx context.Context,
+	httpJwksURL string,
+	grpcVerifier TokenVerifierInterface,
+	tracer tracing.TracingInterface,
+	monitor monitoring.MonitorInterface,
+	logger logging.LoggerInterface,
+) (TokenVerifierInterface, error) {
+	if httpJwksURL == "" {
+		return grpcVerifier, nil
+	}
+
+	verifier, err := NewKeySetVerifier(ctx, httpJwksURL, tracer, monitor, logger)
+	if err != nil {
+		return nil, err
+	}
+
+	logger.Infof("The HTTP API admits only the tokens of the JWKS URL: %s", httpJwksURL)
+	return verifier, nil
+}
