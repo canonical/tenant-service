@@ -26,8 +26,8 @@ github.com/beorn7/perks v1.0.1/go.mod h1:G2ZrVWU2WbWT9wwq4/hrbKbnv/1ERSJQ0ibhJ6r
 github.com/bmatcuk/doublestar v1.1.1/go.mod h1:UD6OnuiIn0yFxxA2le/rnRU1G4RaI4UvFv1sNto9p6w=
 github.com/brianvoe/gofakeit/v6 v6.28.0 h1:Xib46XXuQfmlLS2EXRuJpqcw8St6qSZz75OUo0tgAW4=
 github.com/brianvoe/gofakeit/v6 v6.28.0/go.mod h1:Xj58BMSnFqcn/fAQeSK+/PLtC5kSb7FJIq4JyGa8vEs=
-github.com/canonical/authorization-service v1.0.1-0.20261215161350-819904575a07 h1:yVRerYqg35sJRXGvN1p1N3iF+V24/77fJtZeJqtFCUQ=
-github.com/canonical/authorization-service v1.0.1-0.20261215161350-819904575a07/go.mod h1:ZetsfSo5s+UD7OhYqcyN1R2CCBuD7gQEkVS9NAU/yUM=
+github.com/canonical/authorization-service v1.0.1-0.20261216163954-af8913194dcc h1:EIfmqIi6aCZqKv/FoI8Wf8vL+GT0UCKiuEB8gD71Vvg=
+github.com/canonical/authorization-service v1.0.1-0.20261216163954-af8913194dcc/go.mod h1:ZetsfSo5s+UD7OhYqcyN1R2CCBuD7gQEkVS9NAU/yUM=
 github.com/canonical/identity-platform-api v0.0.0-20261214145025-d5bec93aa1bf h1:NOLb3bJX0BWInpUwi0SrC0h9YrF7zknIx1EeD2zhRHk=
 github.com/canonical/identity-platform-api v0.0.0-20261214145025-d5bec93aa1bf/go.mod h1:q38JY0TJPeVAzU7SUccVpge91CVgIBH6G7M0E263PIA=
 github.com/cenkalti/backoff/v4 v4.3.0 h1:MyRJ/UdXutAwSAT+s3wNd7MfTIcy71VQueUuFK343L8=
