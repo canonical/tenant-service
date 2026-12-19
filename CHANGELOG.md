@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.1](https://github.com/canonical/tenant-service/compare/v0.7.0...v0.7.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/canonical/authorization-service digest to 7b49951 ([a611e13](https://github.com/canonical/tenant-service/commit/a611e13b99a43c34e27c8d277947c5333c0528d7))
+* **deps:** update github.com/canonical/authorization-service digest to 7b49951 ([#269](https://github.com/canonical/tenant-service/issues/269)) ([a37e74e](https://github.com/canonical/tenant-service/commit/a37e74e082f88e9987cc3bd1036378d2c45fa02c))
+* **deps:** update github.com/canonical/authorization-service digest to af89131 ([51e4791](https://github.com/canonical/tenant-service/commit/51e47918803e9eeed6b4f227f6d7bd08f00b82c8))
+* **deps:** update github.com/canonical/authorization-service digest to af89131 ([#262](https://github.com/canonical/tenant-service/issues/262)) ([0caeebb](https://github.com/canonical/tenant-service/commit/0caeebb7e2fab32bbbbeb9dd1539cb35fe7814bd))
+* **deps:** update go deps ([e98b039](https://github.com/canonical/tenant-service/commit/e98b039e4d9aafcf2ea109ba823dcd3861980701))
+* **deps:** update go deps ([#266](https://github.com/canonical/tenant-service/issues/266)) ([04333b7](https://github.com/canonical/tenant-service/commit/04333b71460e60b7cf86145c4eeb7867ad97f00f))
+* **deps:** update module github.com/ory/client-go to v1.22.104 ([a9d4ccc](https://github.com/canonical/tenant-service/commit/a9d4cccf6e947ba5a47570c945b5d4374bb498f6))
+* **deps:** update module github.com/ory/client-go to v1.22.104 ([#263](https://github.com/canonical/tenant-service/issues/263)) ([8dc3f7e](https://github.com/canonical/tenant-service/commit/8dc3f7e0bcc759f5942c0595afaf57f9294f13ad))
+* **deps:** update module github.com/ory/client-go to v1.22.106 ([8fe937d](https://github.com/canonical/tenant-service/commit/8fe937d3fefc219e1eb2e79e5ced9abf1e6c3d46))
+* **deps:** update module github.com/ory/client-go to v1.22.106 ([#267](https://github.com/canonical/tenant-service/issues/267)) ([5320a21](https://github.com/canonical/tenant-service/commit/5320a21cf47ddb9156e44f25f59cb6d88a1604fe))
+
 ## [0.7.0](https://github.com/canonical/tenant-service/compare/v0.6.1...v0.7.0) (2026-12-16)
 
 
