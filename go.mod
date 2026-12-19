@@ -5,7 +5,7 @@ go 1.26.6
 require (
 	buf.build/go/protovalidate v1.4.1
 	github.com/Masterminds/squirrel v1.5.4
-	github.com/canonical/authorization-service v1.0.1-0.20261216163954-af8913194dcc
+	github.com/canonical/authorization-service v1.0.1-0.20261218170621-8dd7cf535b22
 	github.com/canonical/identity-platform-api v0.0.0-20261214145025-d5bec93aa1bf
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/exaring/otelpgx v0.14.0
@@ -13,7 +13,7 @@ require (
 	github.com/go-chi/cors v1.2.2
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/go-grpc-prometheus v1.2.0
-	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0
+	github.com/grpc-ecosystem/grpc-gateway/v2 v2.35.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/oapi-codegen/runtime v1.10.0
